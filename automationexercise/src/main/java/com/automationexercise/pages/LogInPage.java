@@ -70,6 +70,85 @@ public class LogInPage extends BasePage {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
     }
 
+    public void openLoginPage() {
+        checkLinkBroken(signupLoginLinkCssAttr);
+        waitForVisible(signupLoginLinkCssAttr).click();
+    }
+
+    public void enterLoginEmail(String email) {
+        WebElement input = waitForVisible(loginEmailInputCssAttr);
+        input.clear();
+        input.sendKeys(email);
+    }
+
+    public void enterLoginPassword(String password) {
+        WebElement input = waitForVisible(loginPasswordInputCssAttr);
+        input.clear();
+        input.sendKeys(password);
+    }
+
+    public String getPasswordInputType() {
+        return waitForVisible(loginPasswordInputCssAttr).getDomAttribute("type");
+    }
+
+    public void submitLoginWithEnter() {
+        waitForVisible(loginPasswordInputCssAttr).sendKeys(org.openqa.selenium.Keys.ENTER);
+    }
+
+    public void login(String email, String password) {
+        enterLoginEmail(email);
+        enterLoginPassword(password);
+        waitForVisible(loginButtonCssAttr).click();
+    }
+
+    public String getInvalidLoginErrorMessage() {
+        return waitForVisible(invalidLoginErrorMessage).getText().trim();
+    }
+
+    public boolean isLoggedInAsVisible(String username) {
+        try {
+            return waitForVisible(loggedInAsUsernameText).getText().contains(username);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isLogoutAndDeleteVisible() {
+        try {
+            return waitForVisible(logoutLinkCssAttr).isDisplayed()
+                    && waitForVisible(deleteAccountLinkCssAttr).isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean isSignupLoginLinkVisible() {
+        try {
+            return waitForVisible(signupLoginLinkCssAttr).isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void logout() {
+        checkLinkBroken(logoutLinkCssAttr);
+        waitForVisible(logoutLinkCssAttr).click();
+    }
+
+    public void clickDeleteAccount() {
+        checkLinkBroken(deleteAccountLinkCssAttr);
+        waitForVisible(deleteAccountLinkCssAttr).click();
+    }
+
+    public boolean isAccountDeletedVisible() {
+        return waitForVisible(accountDeletedHeaderCssAttr).isDisplayed();
+    }
+
+    public void clickContinueAfterDelete() {
+        checkLinkBroken(continueButtonCssAttr);
+        waitForVisible(continueButtonCssAttr).click();
+    }
+
     public void checkLinkBroken(By element) {
         String href = wait.until(ExpectedConditions.presenceOfElementLocated(element)).getDomAttribute("href");
         if (href != null && href.startsWith("/")) {

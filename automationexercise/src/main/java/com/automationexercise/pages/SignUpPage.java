@@ -87,6 +87,137 @@ public class SignUpPage extends BasePage {
         return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
     }
 
+    public void openSignupLoginPage() {
+        checkLinkBroken(signupLoginLinkCssAttr);
+        waitForVisible(signupLoginLinkCssAttr).click();
+    }
+
+    public void startSignup(String name, String email) {
+        WebElement nameField = waitForVisible(signupNameInputCssAttr);
+        nameField.clear();
+        nameField.sendKeys(name);
+
+        WebElement emailField = waitForVisible(signupEmailInputCssAttr);
+        emailField.clear();
+        emailField.sendKeys(email);
+
+        waitForVisible(signupButtonCssAttr).click();
+    }
+
+    public String getEmailAlreadyExistError() {
+        return waitForVisible(emailAlreadyExistError).getText().trim();
+    }
+
+    public boolean isEnterAccountInfoHeaderVisible() {
+        return waitForVisible(enterAccountInfoHeader).isDisplayed();
+    }
+
+    public String getPrefilledAccountName() {
+        return waitForVisible(accountNameInput).getDomProperty("value");
+    }
+
+    public String getPrefilledAccountEmail() {
+        return waitForVisible(accountEmailInput).getDomProperty("value");
+    }
+
+    public void fillPasswordOnly(String password) {
+        WebElement passField = waitForVisible(passwordInput);
+        passField.clear();
+        passField.sendKeys(password);
+    }
+
+    public void fillAccountInformation(boolean isMr, String password, String day, String month, String year) {
+        if (isMr) {
+            waitForVisible(titleMrRadio).click();
+        } else {
+            waitForVisible(titleMrsRadio).click();
+        }
+        fillPasswordOnly(password);
+        new org.openqa.selenium.support.ui.Select(waitForVisible(daysDropdown)).selectByVisibleText(day);
+        new org.openqa.selenium.support.ui.Select(waitForVisible(monthsDropdown)).selectByVisibleText(month);
+        new org.openqa.selenium.support.ui.Select(waitForVisible(yearsDropdown)).selectByVisibleText(year);
+    }
+
+    public void setNewsletterAndOffers(boolean newsletter, boolean offers) {
+        WebElement newsBox = waitForVisible(newsletterCheckbox);
+        if (newsBox.isSelected() != newsletter) {
+            newsBox.click();
+        }
+        WebElement offersBox = waitForVisible(specialOffersCheckbox);
+        if (offersBox.isSelected() != offers) {
+            offersBox.click();
+        }
+    }
+
+    public boolean areNewsletterAndOffersChecked(boolean expectedNewsletter, boolean expectedOffers) {
+        return waitForVisible(newsletterCheckbox).isSelected() == expectedNewsletter
+                && waitForVisible(specialOffersCheckbox).isSelected() == expectedOffers;
+    }
+
+    public void toggleNewsletterTwiceAndLeaveChecked() {
+        WebElement newsBox = waitForVisible(newsletterCheckbox);
+        newsBox.click();
+        newsBox.click();
+        if (!newsBox.isSelected()) {
+            newsBox.click();
+        }
+    }
+
+    public void fillAddressInformation(
+            String firstName, String lastName, String company, String address1, String address2,
+            String country, String state, String city, String zipcode, String mobileNumber
+    ) {
+        waitForVisible(firstNameInput).clear();
+        waitForVisible(firstNameInput).sendKeys(firstName);
+
+        waitForVisible(lastNameInput).clear();
+        waitForVisible(lastNameInput).sendKeys(lastName);
+
+        waitForVisible(companyInput).clear();
+        waitForVisible(companyInput).sendKeys(company);
+
+        waitForVisible(address1Input).clear();
+        waitForVisible(address1Input).sendKeys(address1);
+
+        waitForVisible(address2Input).clear();
+        waitForVisible(address2Input).sendKeys(address2);
+
+        new org.openqa.selenium.support.ui.Select(waitForVisible(countryDropdown)).selectByVisibleText(country);
+
+        waitForVisible(stateInput).clear();
+        waitForVisible(stateInput).sendKeys(state);
+
+        waitForVisible(cityInput).clear();
+        waitForVisible(cityInput).sendKeys(city);
+
+        waitForVisible(zipcodeInput).clear();
+        waitForVisible(zipcodeInput).sendKeys(zipcode);
+
+        waitForVisible(mobileNumberInput).clear();
+        waitForVisible(mobileNumberInput).sendKeys(mobileNumber);
+    }
+
+    public void clickCreateAccount() {
+        waitForVisible(createAccountButtonCssAttr).click();
+    }
+
+    public boolean isAccountCreatedVisible() {
+        return waitForVisible(accountCreatedHeaderCssAttr).isDisplayed();
+    }
+
+    public void clickContinue() {
+        checkLinkBroken(continueButtonCssAttr);
+        waitForVisible(continueButtonCssAttr).click();
+    }
+
+    public boolean isLoggedInAsVisible(String username) {
+        try {
+            return waitForVisible(loggedInAsUsernameText).getText().contains(username);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public void checkLinkBroken(By element) {
         String href = wait.until(ExpectedConditions.presenceOfElementLocated(element)).getDomAttribute("href");
         if (href != null && href.startsWith("/")) {
