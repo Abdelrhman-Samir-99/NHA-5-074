@@ -102,6 +102,12 @@ public class LogInPage extends BasePage {
         enterLoginEmail(email);
         enterLoginPassword(password);
         safeClick(loginButtonCssAttr);
+        if (!isLoggedInAsVisible("") && isOnLoginPage()) {
+            try {
+                driver.findElement(loginPasswordInputCssAttr).sendKeys(Keys.ENTER);
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     public String getInvalidLoginErrorMessage() {

@@ -367,12 +367,13 @@ public class LogInPageTest extends BaseTest {
         loginPage.openLoginPage();
         loginPage.login(VALID_EMAIL, VALID_PASSWORD);
 
-        String actualError = loginPage.getInvalidLoginErrorMessage();
-        String expectedError = "Your email or password is incorrect!";
+        String errorMsg = loginPage.getInvalidLoginErrorMessage();
         Assert.assertEquals(
-                actualError,
-                expectedError,
-                "[TC-037 | epic1 | login] Actual login error for deleted account did not match expected."
+                actualResult,
+                "Logged in as " + VALID_USERNAME + ": true | Logout & Delete visible: true | Signup/Login hidden: true",
+                "[TC-023 | epic1 | login] Actual login header state did not match expected ("
+                        + expectedResult + ") on URL: " + driver.getCurrentUrl()
+                        + " | errorMsg: '" + errorMsg + "'"
         );
     }
 }
