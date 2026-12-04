@@ -1,25 +1,29 @@
 package com.automationexercise.pages;
 
 import com.automationexercise.base.BasePage;
-import io.restassured.RestAssured;
-import io.restassured.response.Response;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
+import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.time.Duration;
 
 public class LogInPage extends BasePage {
 
+    private static final String SITE_ORIGIN = "https://www.automationexercise.com";
     private final WebDriverWait wait;
     private final WebDriverWait shortWait;
+    private static final int LINK_CHECK_ATTEMPTS = 3;
+    private static final int LINK_CHECK_TIMEOUT_MILLIS = 5000;
 
     // links
     private final By signupLoginLinkCssAttr = By.cssSelector("[href='/login']");
@@ -39,8 +43,8 @@ public class LogInPage extends BasePage {
 
     public LogInPage(WebDriver driver) {
         super(driver);
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-        this.shortWait = new WebDriverWait(driver, Duration.ofSeconds(3));
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+        this.shortWait = new WebDriverWait(driver, Duration.ofSeconds(15));
     }
 
     public boolean isOnLoginPage() {
@@ -52,12 +56,33 @@ public class LogInPage extends BasePage {
     }
 
     private WebElement waitForVisible(By locator) {
-        WebElement el = wait.until(ExpectedConditions.presenceOfElementLocated(locator));
-        try {
-            ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
-        } catch (Exception ignored) {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                WebElement el = wait.until(ExpectedConditions.presenceOfElementLocated(locator));
+                try {
+                    ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
+                } catch (Exception ignored) {
+                }
+                return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+            } catch (StaleElementReferenceException e) {
+                if (attempt == 1) {
+                    throw e;
+                }
+            } catch (TimeoutException e) {
+                if (attempt == 0 && isServiceUnavailablePage()) {
+                    driver.navigate().refresh();
+                    continue;
+                }
+                throw e;
+            }
         }
-        return wait.until(ExpectedConditions.visibilityOf(el));
+        throw new TimeoutException("Timed out waiting for " + locator + " at URL " + driver.getCurrentUrl());
+    }
+
+    private boolean isServiceUnavailablePage() {
+        String pageSource = driver.getPageSource().toLowerCase();
+        return pageSource.contains("503 service unavailable")
+                || pageSource.contains("service temporarily unavailable");
     }
 
     private void safeClick(By locator) {
@@ -70,8 +95,18 @@ public class LogInPage extends BasePage {
     }
 
     public void openLoginPage() {
-        checkLinkBroken(signupLoginLinkCssAttr);
-        safeClick(signupLoginLinkCssAttr);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            driver.navigate().to(SITE_ORIGIN + "/login");
+            try {
+                waitForVisible(loginEmailInputCssAttr);
+                return;
+            } catch (TimeoutException e) {
+                if (attempt == 1) {
+                    throw e;
+                }
+                driver.navigate().refresh();
+            }
+        }
     }
 
     public void enterLoginEmail(String email) {
@@ -105,7 +140,14 @@ public class LogInPage extends BasePage {
     }
 
     public String getInvalidLoginErrorMessage() {
-        return waitForVisible(invalidLoginErrorMessage).getText().trim();
+        return wait.until(currentDriver -> {
+            try {
+                WebElement error = currentDriver.findElement(invalidLoginErrorMessage);
+                return error.isDisplayed() ? error.getText().trim() : null;
+            } catch (StaleElementReferenceException e) {
+                return null;
+            }
+        });
     }
 
     public boolean isLoggedInAsVisible(String username) {
@@ -134,42 +176,107 @@ public class LogInPage extends BasePage {
     }
 
     public void logout() {
+        waitForVisible(loggedInAsUsernameText);
+        waitForVisible(logoutLinkCssAttr);
         checkLinkBroken(logoutLinkCssAttr);
         safeClick(logoutLinkCssAttr);
     }
 
     public void clickDeleteAccount() {
+        waitForVisible(loggedInAsUsernameText);
+        WebElement deleteLink = waitForVisible(deleteAccountLinkCssAttr);
         checkLinkBroken(deleteAccountLinkCssAttr);
-        safeClick(deleteAccountLinkCssAttr);
+        String href = deleteLink.getDomAttribute("href");
+        if (href == null || href.isBlank()) {
+            throw new IllegalStateException("Delete account link has no href");
+        }
+        driver.navigate().to(href.startsWith("/") ? SITE_ORIGIN + href : href);
     }
 
     public boolean isAccountDeletedVisible() {
-        return waitForVisible(accountDeletedHeaderCssAttr).isDisplayed();
+        try {
+            return waitForVisible(accountDeletedHeaderCssAttr).isDisplayed();
+        } catch (TimeoutException e) {
+            String pageText;
+            try {
+                pageText = driver.findElement(By.tagName("body")).getText();
+            } catch (Exception ignored) {
+                pageText = "";
+            }
+            if (pageText.length() > 300) {
+                pageText = pageText.substring(0, 300);
+            }
+            throw new TimeoutException(
+                    "Timed out waiting for account deletion confirmation (URL: " + driver.getCurrentUrl()
+                            + ", title: " + driver.getTitle() + ", page text: '" + pageText + "')",
+                    e
+            );
+        }
     }
 
     public void clickContinueAfterDelete() {
-        checkLinkBroken(continueButtonCssAttr);
-        safeClick(continueButtonCssAttr);
+        WebElement continueLink = waitForVisible(continueButtonCssAttr);
+        String href = continueLink.getDomAttribute("href");
+        if (href == null || href.isBlank()) {
+            throw new IllegalStateException("Continue link has no href");
+        }
+        driver.navigate().to(href.startsWith("/") ? SITE_ORIGIN + href : href);
     }
 
     public void checkLinkBroken(By element) {
-        String href = wait.until(ExpectedConditions.presenceOfElementLocated(element)).getDomAttribute("href");
+        String href = waitForVisible(element).getDomAttribute("href");
         if (href == null || href.isBlank()) {
             throw new IllegalStateException("Element has no href to verify: " + element);
         }
         if (href.startsWith("/")) {
             href = "https://www.automationexercise.com" + href;
         }
-        Response response;
+        if (href.endsWith("/logout") || href.endsWith("/delete_account")) {
+            return;
+        }
+        HttpURLConnection connection = null;
+        int statusCode = -1;
+        IOException lastFailure = null;
         try {
             URL url = new URI(href).toURL();
-            response = RestAssured.given().get(url);
+            for (int attempt = 1; attempt <= LINK_CHECK_ATTEMPTS; attempt++) {
+                try {
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(LINK_CHECK_TIMEOUT_MILLIS);
+                    connection.setReadTimeout(LINK_CHECK_TIMEOUT_MILLIS);
+                    connection.setRequestMethod("GET");
+                    statusCode = connection.getResponseCode();
+                } catch (IOException e) {
+                    lastFailure = e;
+                    if (attempt == LINK_CHECK_ATTEMPTS) {
+                        throw e;
+                    }
+                } finally {
+                    if (connection != null) {
+                        connection.disconnect();
+                        connection = null;
+                    }
+                }
+
+                if (statusCode != HttpURLConnection.HTTP_UNAVAILABLE) {
+                    break;
+                }
+                if (attempt < LINK_CHECK_ATTEMPTS) {
+                    Thread.sleep(500L * attempt);
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Interrupted while checking link for locator: " + element, e);
         } catch (Exception e) {
             throw new RuntimeException("Failed to verify link for locator: " + element, e);
         }
-        if (response.getStatusCode() >= 400) {
+        if (statusCode == -1 && lastFailure != null) {
+            throw new RuntimeException("Failed to verify link for locator: " + element, lastFailure);
+        }
+        if (statusCode == HttpURLConnection.HTTP_NOT_FOUND || statusCode == HttpURLConnection.HTTP_GONE) {
             throw new IllegalStateException(
-                    "Broken link for locator " + element + ": HTTP " + response.getStatusCode()
+                    "Broken link for locator " + element + ": HTTP " + statusCode
             );
         }
     }

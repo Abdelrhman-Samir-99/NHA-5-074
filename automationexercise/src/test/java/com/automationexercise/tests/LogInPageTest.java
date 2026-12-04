@@ -17,7 +17,7 @@ public class LogInPageTest extends BaseTest {
 
     private static final String SITE_ORIGIN = "https://www.automationexercise.com";
     private static final String VALID_USERNAME = "Test";
-    private static final String VALID_EMAIL = "Test@gmail.com";
+    private static final String VALID_EMAIL = "tc_login_" + System.currentTimeMillis() + "@gmail.com";
     private static final String VALID_PASSWORD = "Test";
 
     @BeforeClass(alwaysRun = true)

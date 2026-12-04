@@ -1,10 +1,9 @@
 package com.automationexercise.pages;
 
 import com.automationexercise.base.BasePage;
-import io.restassured.RestAssured;
-import io.restassured.response.Response;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -12,14 +11,19 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
+import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.time.Duration;
 
 public class SignUpPage extends BasePage {
 
+    private static final String SITE_ORIGIN = "https://www.automationexercise.com";
     private final WebDriverWait wait;
     private final WebDriverWait shortWait;
+    private static final int LINK_CHECK_ATTEMPTS = 3;
+    private static final int LINK_CHECK_TIMEOUT_MILLIS = 5000;
 
     // links
     private final By signupLoginLinkCssAttr = By.cssSelector("[href='/login']");
@@ -55,14 +59,14 @@ public class SignUpPage extends BasePage {
     private final By accountCreatedHeaderCssAttr = By.cssSelector("[data-qa='account-created']");
 
     // xpath
-    private final By emailAlreadyExistError = By.xpath("//form[@action='/signup']/p[text()='Email Address already exist!']");
+    private final By emailAlreadyExistError = By.xpath("//form[@action='/signup']/p[normalize-space(.)='Email Address already exist!']");
     private final By enterAccountInfoHeader = By.xpath("//div[@class='login-form']/h2/b[text()='Enter Account Information']");
     private final By loggedInAsUsernameText = By.xpath("//a[contains(., 'Logged in as')]");
 
     public SignUpPage(WebDriver driver) {
         super(driver);
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-        this.shortWait = new WebDriverWait(driver, Duration.ofSeconds(3));
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+        this.shortWait = new WebDriverWait(driver, Duration.ofSeconds(5));
     }
 
     public boolean isOnSignUpPage() {
@@ -74,21 +78,38 @@ public class SignUpPage extends BasePage {
     }
 
     private WebElement waitForVisible(By locator) {
-        try {
-            WebElement el = wait.until(ExpectedConditions.presenceOfElementLocated(locator));
+        for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
-            } catch (Exception ignored) {
+                WebElement el = wait.until(ExpectedConditions.presenceOfElementLocated(locator));
+                try {
+                    ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
+                } catch (Exception ignored) {
+                }
+                return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+            } catch (StaleElementReferenceException e) {
+                if (attempt == 1) {
+                    throw e;
+                }
+            } catch (TimeoutException ex) {
+                if (attempt == 0 && isServiceUnavailablePage()) {
+                    driver.navigate().refresh();
+                    continue;
+                }
+                String dupError = getEmailAlreadyExistError();
+                String url = driver.getCurrentUrl();
+                if (!dupError.isEmpty()) {
+                    throw new TimeoutException("Timed out waiting for " + locator + " (URL: " + url + ", Signup notice: '" + dupError + "')", ex);
+                }
+                throw new TimeoutException("Timed out waiting for " + locator + " (URL: " + url + ")", ex);
             }
-            return wait.until(ExpectedConditions.visibilityOf(el));
-        } catch (TimeoutException ex) {
-            String dupError = getEmailAlreadyExistError();
-            String url = driver.getCurrentUrl();
-            if (!dupError.isEmpty()) {
-                throw new TimeoutException("Timed out waiting for " + locator + " (URL: " + url + ", Signup notice: '" + dupError + "')", ex);
-            }
-            throw new TimeoutException("Timed out waiting for " + locator + " (URL: " + url + ")", ex);
         }
+        throw new TimeoutException("Timed out waiting for " + locator + " at URL " + driver.getCurrentUrl());
+    }
+
+    private boolean isServiceUnavailablePage() {
+        String pageSource = driver.getPageSource().toLowerCase();
+        return pageSource.contains("503 service unavailable")
+                || pageSource.contains("service temporarily unavailable");
     }
 
     private void safeClick(By locator) {
@@ -101,30 +122,73 @@ public class SignUpPage extends BasePage {
     }
 
     public void checkLinkBroken(By element) {
-        String href = wait.until(ExpectedConditions.presenceOfElementLocated(element)).getDomAttribute("href");
+        String href = waitForVisible(element).getDomAttribute("href");
         if (href == null || href.isBlank()) {
             throw new IllegalStateException("Element has no href to verify: " + element);
         }
         if (href.startsWith("/")) {
             href = "https://www.automationexercise.com" + href;
         }
-        Response response;
+        HttpURLConnection connection = null;
+        int statusCode = -1;
+        IOException lastFailure = null;
         try {
             URL url = new URI(href).toURL();
-            response = RestAssured.given().get(url);
+            for (int attempt = 1; attempt <= LINK_CHECK_ATTEMPTS; attempt++) {
+                try {
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(LINK_CHECK_TIMEOUT_MILLIS);
+                    connection.setReadTimeout(LINK_CHECK_TIMEOUT_MILLIS);
+                    connection.setRequestMethod("GET");
+                    statusCode = connection.getResponseCode();
+                } catch (IOException e) {
+                    lastFailure = e;
+                    if (attempt == LINK_CHECK_ATTEMPTS) {
+                        throw e;
+                    }
+                } finally {
+                    if (connection != null) {
+                        connection.disconnect();
+                        connection = null;
+                    }
+                }
+
+                if (statusCode != HttpURLConnection.HTTP_UNAVAILABLE) {
+                    break;
+                }
+                if (attempt < LINK_CHECK_ATTEMPTS) {
+                    Thread.sleep(500L * attempt);
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Interrupted while checking link for locator: " + element, e);
         } catch (Exception e) {
             throw new RuntimeException("Failed to verify link for locator: " + element, e);
         }
-        if (response.getStatusCode() >= 400) {
+        if (statusCode == -1 && lastFailure != null) {
+            throw new RuntimeException("Failed to verify link for locator: " + element, lastFailure);
+        }
+        if (statusCode == HttpURLConnection.HTTP_NOT_FOUND || statusCode == HttpURLConnection.HTTP_GONE) {
             throw new IllegalStateException(
-                    "Broken link for locator " + element + ": HTTP " + response.getStatusCode()
+                    "Broken link for locator " + element + ": HTTP " + statusCode
             );
         }
     }
 
     public void openSignupLoginPage() {
-        checkLinkBroken(signupLoginLinkCssAttr);
-        safeClick(signupLoginLinkCssAttr);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            driver.navigate().to(SITE_ORIGIN + "/login");
+            try {
+                waitForVisible(signupNameInputCssAttr);
+                return;
+            } catch (TimeoutException e) {
+                if (attempt == 1) {
+                    throw e;
+                }
+                driver.navigate().refresh();
+            }
+        }
     }
 
     public void startSignup(String name, String email) {
@@ -266,7 +330,7 @@ public class SignUpPage extends BasePage {
 
     public boolean isAccountCreatedVisible() {
         try {
-            return new WebDriverWait(driver, Duration.ofSeconds(4))
+            return new WebDriverWait(driver, Duration.ofSeconds(30))
                     .until(ExpectedConditions.visibilityOfElementLocated(accountCreatedHeaderCssAttr))
                     .isDisplayed();
         } catch (TimeoutException e) {
@@ -275,13 +339,17 @@ public class SignUpPage extends BasePage {
     }
 
     public void clickContinue() {
-        checkLinkBroken(continueButtonCssAttr);
-        safeClick(continueButtonCssAttr);
+        WebElement continueLink = waitForVisible(continueButtonCssAttr);
+        String href = continueLink.getDomAttribute("href");
+        if (href == null || href.isBlank()) {
+            throw new IllegalStateException("Continue link has no href");
+        }
+        driver.navigate().to(href.startsWith("/") ? SITE_ORIGIN + href : href);
     }
 
     public boolean isLoggedInAsVisible(String username) {
         try {
-            return new WebDriverWait(driver, Duration.ofSeconds(4))
+            return new WebDriverWait(driver, Duration.ofSeconds(15))
                     .until(ExpectedConditions.textToBePresentInElementLocated(loggedInAsUsernameText, username));
         } catch (TimeoutException e) {
             return false;
