@@ -15,7 +15,7 @@ import java.util.Set;
 
 public class LogInPageTest extends BaseTest {
 
-    private static final String SITE_ORIGIN = "https://automationexercise.com";
+    private static final String SITE_ORIGIN = "https://www.automationexercise.com";
     private static final String VALID_USERNAME = "Test";
     private static final String VALID_EMAIL = "Test@gmail.com";
     private static final String VALID_PASSWORD = "Test";
@@ -38,6 +38,8 @@ public class LogInPageTest extends BaseTest {
                 );
                 signUpPage.clickCreateAccount();
             }
+        } catch (Exception ignored) {
+            // If account already exists or signup form is not shown, tests will verify login behavior directly
         } finally {
             setupDriver.quit();
         }

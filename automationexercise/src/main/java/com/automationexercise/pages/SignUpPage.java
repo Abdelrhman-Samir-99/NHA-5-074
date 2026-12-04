@@ -5,6 +5,7 @@ import io.restassured.RestAssured;
 import io.restassured.response.Response;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -48,15 +49,12 @@ public class SignUpPage extends BasePage {
 
     // css
     private final By signupNameInputCssAttr = By.cssSelector("[data-qa='signup-name']");
-    private final By signupNameInputCssNameAttr = By.cssSelector("input[name='name']");
     private final By signupEmailInputCssAttr = By.cssSelector("[data-qa='signup-email']");
-    private final By signupEmailInputCssNameAttr = By.cssSelector("input[name='email']");
     private final By signupButtonCssAttr = By.cssSelector("[data-qa='signup-button']");
     private final By createAccountButtonCssAttr = By.cssSelector("[data-qa='create-account']");
     private final By accountCreatedHeaderCssAttr = By.cssSelector("[data-qa='account-created']");
 
     // xpath
-    private final By newUserSignupHeader = By.xpath("//div[@class='signup-form']/h2[text()='New User Signup!']");
     private final By emailAlreadyExistError = By.xpath("//form[@action='/signup']/p[text()='Email Address already exist!']");
     private final By enterAccountInfoHeader = By.xpath("//div[@class='login-form']/h2/b[text()='Enter Account Information']");
     private final By loggedInAsUsernameText = By.xpath("//a[contains(., 'Logged in as')]");
@@ -85,12 +83,21 @@ public class SignUpPage extends BasePage {
     }
 
     private WebElement waitForVisible(By locator) {
-        WebElement el = wait.until(ExpectedConditions.presenceOfElementLocated(locator));
         try {
-            ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
-        } catch (Exception ignored) {
+            WebElement el = wait.until(ExpectedConditions.presenceOfElementLocated(locator));
+            try {
+                ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
+            } catch (Exception ignored) {
+            }
+            return wait.until(ExpectedConditions.visibilityOf(el));
+        } catch (TimeoutException ex) {
+            String dupError = getEmailAlreadyExistError();
+            String url = driver.getCurrentUrl();
+            if (!dupError.isEmpty()) {
+                throw new TimeoutException("Timed out waiting for " + locator + " (URL: " + url + ", Signup notice: '" + dupError + "')", ex);
+            }
+            throw new TimeoutException("Timed out waiting for " + locator + " (URL: " + url + ")", ex);
         }
-        return wait.until(ExpectedConditions.visibilityOf(el));
     }
 
     private void safeClick(By locator) {
@@ -138,7 +145,7 @@ public class SignUpPage extends BasePage {
     }
 
     public String getEmailAlreadyExistError() {
-        long end = System.currentTimeMillis() + 4000;
+        long end = System.currentTimeMillis() + 3000;
         while (System.currentTimeMillis() < end) {
             List<WebElement> elems = driver.findElements(emailAlreadyExistError);
             if (!elems.isEmpty() && elems.get(0).isDisplayed()) {
@@ -155,8 +162,20 @@ public class SignUpPage extends BasePage {
     }
 
     public boolean isEnterAccountInfoHeaderVisible() {
-        List<WebElement> elems = driver.findElements(enterAccountInfoHeader);
-        return !elems.isEmpty() && elems.get(0).isDisplayed();
+        long end = System.currentTimeMillis() + 3000;
+        while (System.currentTimeMillis() < end) {
+            List<WebElement> elems = driver.findElements(enterAccountInfoHeader);
+            if (!elems.isEmpty() && elems.get(0).isDisplayed()) {
+                return true;
+            }
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return false;
     }
 
     public String getPrefilledAccountName() {

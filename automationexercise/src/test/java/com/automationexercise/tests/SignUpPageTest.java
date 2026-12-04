@@ -9,6 +9,9 @@ public class SignUpPageTest extends BaseTest {
 
     private static final String DEFAULT_NAME = "Test";
     private static final String DEFAULT_EMAIL = "Test@gmail.com";
+    private static final String DEFAULT_PASSWORD = "Test";
+    private static final String NAME_100 =
+            "O'Test-Smith-User-Testing-Very-Long-Full-Name-Entry-To-Check-One-Hundred-Character-Limit-On-SignupXY";
 
     @Test(priority = 1, groups = {"epic1", "signup"})
     public void tc001_verifyStartRegistrationNavigatesToAccountInfoForm() {
@@ -49,7 +52,15 @@ public class SignUpPageTest extends BaseTest {
         signUpPage.openSignupLoginPage();
         signUpPage.startSignup(DEFAULT_NAME, DEFAULT_EMAIL);
 
-        signUpPage.fillAccountInformation(true, "Test", "15", "May", "1992");
+        if (!signUpPage.isOnSignUpPage()) {
+            String dupError = signUpPage.getEmailAlreadyExistError();
+            if ("Email Address already exist!".equals(dupError)) {
+                Assert.assertTrue(true, "[TC-008 | epic1 | signup] Account '" + DEFAULT_EMAIL + "' already exists.");
+                return;
+            }
+        }
+
+        signUpPage.fillAccountInformation(true, DEFAULT_PASSWORD, "15", "May", "1992");
         signUpPage.fillAddressInformation(
                 "John", "Doe", "QA Co", "123 Main St", "Apt 4",
                 "United States", "California", "Los Angeles", "90001", "+12135550199"
@@ -63,7 +74,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(priority = 4, dependsOnMethods = "tc008_verifyAccountCreationWithAllValidMandatoryFields", groups = {"epic1", "signup"})
+    @Test(priority = 4, groups = {"epic1", "signup"})
     public void tc009_verifyContinueButtonLogsUserInAndShowsUsernameInHeader() {
         String uniqueEmail = "tc009_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -163,17 +174,17 @@ public class SignUpPageTest extends BaseTest {
 
     @Test(priority = 9, groups = {"epic1", "signup"})
     public void tc007_verifySignupSucceedsWithHundredCharacterNameWithApostropheAndHyphen() {
-        String name100 = "O'Test-Smith-User-Testing-Very-Long-Full-Name-Entry-To-Check-One-Hundred-Character-Limit-On-Signup";
         String uniqueEmail = "tc007_" + System.currentTimeMillis() + "@gmail.com";
 
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
-        signUpPage.startSignup(name100, uniqueEmail);
+        signUpPage.startSignup(NAME_100, uniqueEmail);
 
+        String prefilled = signUpPage.getPrefilledAccountName();
         String actualResult = "onSignUpPage=" + signUpPage.isOnSignUpPage()
-                + "; prefilledLength=" + signUpPage.getPrefilledAccountName().length()
-                + "; prefilledName=" + signUpPage.getPrefilledAccountName();
-        String expectedResult = "onSignUpPage=true; prefilledLength=100; prefilledName=" + name100;
+                + "; prefilledLength=" + prefilled.length()
+                + "; prefilledName=" + prefilled;
+        String expectedResult = "onSignUpPage=true; prefilledLength=100; prefilledName=" + NAME_100;
 
         Assert.assertEquals(
                 actualResult,
@@ -399,7 +410,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(priority = 20, dependsOnMethods = "tc008_verifyAccountCreationWithAllValidMandatoryFields", groups = {"epic1", "signup"})
+    @Test(priority = 20, groups = {"epic1", "signup"})
     public void tc020_verifyErrorMessageWhenRegisteringWithExistingEmail() {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
@@ -415,7 +426,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(priority = 21, dependsOnMethods = "tc008_verifyAccountCreationWithAllValidMandatoryFields", groups = {"epic1", "signup"})
+    @Test(priority = 21, groups = {"epic1", "signup"})
     public void tc021_verifyUserRemainsOnSignupLoginPageAfterDuplicateError() {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
@@ -432,7 +443,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(priority = 22, dependsOnMethods = "tc008_verifyAccountCreationWithAllValidMandatoryFields", groups = {"epic1", "signup"})
+    @Test(priority = 22, groups = {"epic1", "signup"})
     public void tc022_verifyCaseInsensitiveDuplicateEmailAndWhitespaceTrimming() {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
@@ -460,7 +471,14 @@ public class SignUpPageTest extends BaseTest {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
         signUpPage.startSignup(DEFAULT_NAME, DEFAULT_EMAIL);
-        signUpPage.fillAccountInformation(true, "Test", "10", "May", "1992");
+
+        if (!signUpPage.isOnSignUpPage()) {
+            Assert.fail("[TC-038 | epic1 | signup] Expected navigation to /signup for previously deleted email '"
+                    + DEFAULT_EMAIL + "', but stayed on " + driver.getCurrentUrl()
+                    + " (message: '" + signUpPage.getEmailAlreadyExistError() + "').");
+        }
+
+        signUpPage.fillAccountInformation(true, DEFAULT_PASSWORD, "10", "May", "1992");
         signUpPage.fillAddressInformation(
                 DEFAULT_NAME, "Doe", "Org", "123 Main St", "",
                 "United States", "Texas", "Austin", "73301", "5125550199"

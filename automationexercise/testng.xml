@@ -18,7 +18,6 @@
         </classes>
     </test>
 
-    <!-- Example: Dedicated block for running only 'signup' from XML -->
     <test name="Epic 1 - Signup Only" enabled="false" preserve-order="true">
         <groups>
             <run>
@@ -31,7 +30,6 @@
         </classes>
     </test>
 
-    <!-- Example: Dedicated block for running only 'login' from XML -->
     <test name="Epic 1 - Login Only" enabled="false" preserve-order="true">
         <groups>
             <run>
@@ -41,61 +39,6 @@
         </groups>
         <classes>
             <class name="com.automationexercise.tests.LogInPageTest"/>
-        </classes>
-    </test>
-
-    <test name="Epic 2 Tests">
-        <groups>
-            <run>
-                <include name="epic2"/>
-            </run>
-        </groups>
-        <classes>
-
-        </classes>
-    </test>
-
-    <test name="Epic 3 Tests">
-        <groups>
-            <run>
-                <include name="epic3"/>
-            </run>
-        </groups>
-        <classes>
-
-        </classes>
-    </test>
-
-    <test name="Epic 4 Tests">
-        <groups>
-            <run>
-                <include name="epic4"/>
-            </run>
-        </groups>
-        <classes>
-
-        </classes>
-    </test>
-
-    <test name="Epic 5 Tests">
-        <groups>
-            <run>
-                <include name="epic5"/>
-            </run>
-        </groups>
-        <classes>
-
-        </classes>
-    </test>
-
-    <test name="Epic 6 Tests">
-        <groups>
-            <run>
-                <include name="epic6"/>
-            </run>
-        </groups>
-        <classes>
-
         </classes>
     </test>
 
