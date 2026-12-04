@@ -12,10 +12,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "26"
@@ -34,9 +34,11 @@ jobs:
         working-directory: automationexercise
         run: mvn -B test
 
-      - name: Upload Surefire reports
+      - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
-          name: surefire-reports
-          path: automationexercise/target/surefire-reports
+          name: test-reports
+          path: |
+            automationexercise/target/surefire-reports
+            automationexercise/target/extent-reports
