@@ -10,7 +10,7 @@ public class SignUpPageTest extends BaseTest {
     private static final String DEFAULT_NAME = "Test";
     private static final String DEFAULT_EMAIL = "Test@gmail.com";
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 1, groups = {"epic1", "signup"})
     public void tc001_verifyStartRegistrationNavigatesToAccountInfoForm() {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
@@ -25,7 +25,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 2, groups = {"epic1", "signup"})
     public void tc002_verifyEnteredNameAndEmailArePrefilledOnAccountInfoPage() {
         String uniqueEmail = "tc002_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -43,7 +43,48 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 3, groups = {"epic1", "signup"})
+    public void tc008_verifyAccountCreationWithAllValidMandatoryFields() {
+        SignUpPage signUpPage = new SignUpPage(driver);
+        signUpPage.openSignupLoginPage();
+        signUpPage.startSignup(DEFAULT_NAME, DEFAULT_EMAIL);
+
+        signUpPage.fillAccountInformation(true, "Test", "15", "May", "1992");
+        signUpPage.fillAddressInformation(
+                "John", "Doe", "QA Co", "123 Main St", "Apt 4",
+                "United States", "California", "Los Angeles", "90001", "+12135550199"
+        );
+        signUpPage.clickCreateAccount();
+
+        Assert.assertEquals(
+                signUpPage.isAccountCreatedVisible(),
+                true,
+                "[TC-008 | epic1 | signup] Actual 'ACCOUNT CREATED!' visibility did not match expected (true)."
+        );
+    }
+
+    @Test(priority = 4, dependsOnMethods = "tc008_verifyAccountCreationWithAllValidMandatoryFields", groups = {"epic1", "signup"})
+    public void tc009_verifyContinueButtonLogsUserInAndShowsUsernameInHeader() {
+        String uniqueEmail = "tc009_" + System.currentTimeMillis() + "@gmail.com";
+        SignUpPage signUpPage = new SignUpPage(driver);
+        signUpPage.openSignupLoginPage();
+        signUpPage.startSignup(DEFAULT_NAME, uniqueEmail);
+        signUpPage.fillAccountInformation(true, "Test@1234", "10", "June", "1995");
+        signUpPage.fillAddressInformation(
+                DEFAULT_NAME, "User", "Company", "100 Test Rd", "",
+                "Canada", "Ontario", "Toronto", "M5V2T6", "4165550100"
+        );
+        signUpPage.clickCreateAccount();
+        signUpPage.clickContinue();
+
+        Assert.assertEquals(
+                signUpPage.isLoggedInAsVisible(DEFAULT_NAME),
+                true,
+                "[TC-009 | epic1 | signup] Actual 'Logged in as " + DEFAULT_NAME + "' header state after Continue did not match expected (true)."
+        );
+    }
+
+    @Test(priority = 5, groups = {"epic1", "signup"})
     public void tc003_verifySubmissionBlockedWhenNameOrEmailIsEmpty() {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
@@ -70,7 +111,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 6, groups = {"epic1", "signup"})
     public void tc004_verifySignupBlockedWhenEmailMissingAtOrDomain() {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
@@ -90,7 +131,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 7, groups = {"epic1", "signup"})
     public void tc005_verifySignupBlockedWhenEmailMissingComExtension() {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
@@ -104,7 +145,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 8, groups = {"epic1", "signup"})
     public void tc006_verifySignupSucceedsWithOneCharacterName() {
         String uniqueEmail = "tc006_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -120,7 +161,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 9, groups = {"epic1", "signup"})
     public void tc007_verifySignupSucceedsWithHundredCharacterNameWithApostropheAndHyphen() {
         String name100 = "O'Test-Smith-User-Testing-Very-Long-Full-Name-Entry-To-Check-One-Hundred-Character-Limit-On-Signup";
         String uniqueEmail = "tc007_" + System.currentTimeMillis() + "@gmail.com";
@@ -141,49 +182,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
-    public void tc008_verifyAccountCreationWithAllValidMandatoryFields() {
-        String uniqueEmail = "tc008_" + System.currentTimeMillis() + "@gmail.com";
-        SignUpPage signUpPage = new SignUpPage(driver);
-        signUpPage.openSignupLoginPage();
-        signUpPage.startSignup("John", uniqueEmail);
-
-        signUpPage.fillAccountInformation(true, "Test@1234", "15", "May", "1992");
-        signUpPage.fillAddressInformation(
-                "John", "Doe", "QA Co", "123 Main St", "Apt 4",
-                "United States", "California", "Los Angeles", "90001", "+12135550199"
-        );
-        signUpPage.clickCreateAccount();
-
-        Assert.assertEquals(
-                signUpPage.isAccountCreatedVisible(),
-                true,
-                "[TC-008 | epic1 | signup] Actual 'ACCOUNT CREATED!' visibility did not match expected (true)."
-        );
-    }
-
-    @Test(groups = {"epic1", "signup"})
-    public void tc009_verifyContinueButtonLogsUserInAndShowsUsernameInHeader() {
-        String uniqueEmail = "tc009_" + System.currentTimeMillis() + "@gmail.com";
-        SignUpPage signUpPage = new SignUpPage(driver);
-        signUpPage.openSignupLoginPage();
-        signUpPage.startSignup(DEFAULT_NAME, uniqueEmail);
-        signUpPage.fillAccountInformation(true, "Test@1234", "10", "June", "1995");
-        signUpPage.fillAddressInformation(
-                DEFAULT_NAME, "User", "Company", "100 Test Rd", "",
-                "Canada", "Ontario", "Toronto", "M5V2T6", "4165550100"
-        );
-        signUpPage.clickCreateAccount();
-        signUpPage.clickContinue();
-
-        Assert.assertEquals(
-                signUpPage.isLoggedInAsVisible(DEFAULT_NAME),
-                true,
-                "[TC-009 | epic1 | signup] Actual 'Logged in as " + DEFAULT_NAME + "' header state after Continue did not match expected (true)."
-        );
-    }
-
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 10, groups = {"epic1", "signup"})
     public void tc010_verifyAccountCreationBlockedWhenMandatoryFieldsAreEmpty() {
         String uniqueEmail = "tc010_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -204,7 +203,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 11, groups = {"epic1", "signup"})
     public void tc011_verifySignupAcceptsOneCharacterMinimumPassword() {
         String uniqueEmail = "tc011_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -224,7 +223,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 12, groups = {"epic1", "signup"})
     public void tc012_verifySignupAcceptsLeapYearDateOfBirth() {
         String uniqueEmail = "tc012_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -244,7 +243,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 13, groups = {"epic1", "signup"})
     public void tc013_verifySignupAccepts200CharAddressAnd15DigitMobile() {
         String address200 = "123 QA Automation Testing Boulevard, Building 45, Floor 6, Apartment 12B, District Seven, Near Main Central Technology Park Plaza, North Wing Entrance, Suite 890, Alexandria Governorate, Zipcode 21500";
         String uniqueEmail = "tc013_" + System.currentTimeMillis() + "@gmail.com";
@@ -266,7 +265,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 14, groups = {"epic1", "signup"})
     public void tc014_verifyZipcodeFieldRejectsNonNumericCharacters() {
         String uniqueEmail = "tc014_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -286,7 +285,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 15, groups = {"epic1", "signup"})
     public void tc015_verifyMobileNumberFieldRejectsNonNumericCharacters() {
         String uniqueEmail = "tc015_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -306,7 +305,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 16, groups = {"epic1", "signup"})
     public void tc016_verifyAccountCreationSucceedsWithOptionalTitleAndDobBlank() {
         String uniqueEmail = "tc016_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -326,7 +325,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 17, groups = {"epic1", "signup"})
     public void tc017_verifyRegistrationSucceedsWhenBothCheckboxesAreChecked() {
         String uniqueEmail = "tc017_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -350,7 +349,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 18, groups = {"epic1", "signup"})
     public void tc018_verifyRegistrationSucceedsWhenBothCheckboxesAreUnchecked() {
         String uniqueEmail = "tc018_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -374,7 +373,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 19, groups = {"epic1", "signup"})
     public void tc019_verifyIndependentSelectionAndTogglingOfCheckboxes() {
         String uniqueEmail = "tc019_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
@@ -400,7 +399,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 20, dependsOnMethods = "tc008_verifyAccountCreationWithAllValidMandatoryFields", groups = {"epic1", "signup"})
     public void tc020_verifyErrorMessageWhenRegisteringWithExistingEmail() {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
@@ -416,7 +415,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 21, dependsOnMethods = "tc008_verifyAccountCreationWithAllValidMandatoryFields", groups = {"epic1", "signup"})
     public void tc021_verifyUserRemainsOnSignupLoginPageAfterDuplicateError() {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
@@ -433,7 +432,7 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 22, dependsOnMethods = "tc008_verifyAccountCreationWithAllValidMandatoryFields", groups = {"epic1", "signup"})
     public void tc022_verifyCaseInsensitiveDuplicateEmailAndWhitespaceTrimming() {
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
@@ -456,13 +455,12 @@ public class SignUpPageTest extends BaseTest {
         );
     }
 
-    @Test(groups = {"epic1", "signup"})
+    @Test(priority = 23, groups = {"epic1", "signup"})
     public void tc038_verifyDeletedEmailCanBeReusedToRegisterNewAccount() {
-        String reusableEmail = "tc038_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
-        signUpPage.startSignup(DEFAULT_NAME, reusableEmail);
-        signUpPage.fillAccountInformation(true, "Test@1234", "10", "May", "1992");
+        signUpPage.startSignup(DEFAULT_NAME, DEFAULT_EMAIL);
+        signUpPage.fillAccountInformation(true, "Test", "10", "May", "1992");
         signUpPage.fillAddressInformation(
                 DEFAULT_NAME, "Doe", "Org", "123 Main St", "",
                 "United States", "Texas", "Austin", "73301", "5125550199"
@@ -472,7 +470,7 @@ public class SignUpPageTest extends BaseTest {
         Assert.assertEquals(
                 signUpPage.isAccountCreatedVisible(),
                 true,
-                "[TC-038 | epic1 | signup] Actual account creation state for reused email '" + reusableEmail + "' did not match expected (true)."
+                "[TC-038 | epic1 | signup] Actual account creation state for reused email '" + DEFAULT_EMAIL + "' did not match expected (true)."
         );
     }
 }

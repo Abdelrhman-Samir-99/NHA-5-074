@@ -4,26 +4,24 @@ import com.automationexercise.base.BasePage;
 import io.restassured.RestAssured;
 import io.restassured.response.Response;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.net.URI;
 import java.net.URL;
 import java.time.Duration;
+import java.util.List;
 
 public class SignUpPage extends BasePage {
 
-    private static final String SIGNUP_PAGE_URL = "https://automationexercise.com/signup";
     private final WebDriverWait wait;
 
     // links
-
-    //signup
     private final By signupLoginLinkCssAttr = By.cssSelector("[href='/login']");
-
-    //continue button
     private final By continueButtonCssAttr = By.cssSelector("[data-qa='continue-button']");
 
     // id
@@ -48,26 +46,16 @@ public class SignUpPage extends BasePage {
     private final By zipcodeInput = By.id("zipcode");
     private final By mobileNumberInput = By.id("mobile_number");
 
-    //css
-
-    //signup name
+    // css
     private final By signupNameInputCssAttr = By.cssSelector("[data-qa='signup-name']");
     private final By signupNameInputCssNameAttr = By.cssSelector("input[name='name']");
-
-    //signup email
     private final By signupEmailInputCssAttr = By.cssSelector("[data-qa='signup-email']");
     private final By signupEmailInputCssNameAttr = By.cssSelector("input[name='email']");
-
-    //signup button
     private final By signupButtonCssAttr = By.cssSelector("[data-qa='signup-button']");
-
-    //create account button
     private final By createAccountButtonCssAttr = By.cssSelector("[data-qa='create-account']");
-
-    //account created
     private final By accountCreatedHeaderCssAttr = By.cssSelector("[data-qa='account-created']");
 
-    //xpath
+    // xpath
     private final By newUserSignupHeader = By.xpath("//div[@class='signup-form']/h2[text()='New User Signup!']");
     private final By emailAlreadyExistError = By.xpath("//form[@action='/signup']/p[text()='Email Address already exist!']");
     private final By enterAccountInfoHeader = By.xpath("//div[@class='login-form']/h2/b[text()='Enter Account Information']");
@@ -75,41 +63,100 @@ public class SignUpPage extends BasePage {
 
     public SignUpPage(WebDriver driver) {
         super(driver);
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
     }
 
     public boolean isOnSignUpPage() {
-        return wait.until(ExpectedConditions.urlContains("/signup"))
-                && driver.getCurrentUrl().startsWith(SIGNUP_PAGE_URL);
+        long end = System.currentTimeMillis() + 3000;
+        while (System.currentTimeMillis() < end) {
+            String url = driver.getCurrentUrl();
+            if (url != null && url.contains("/signup")) {
+                return true;
+            }
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        String finalUrl = driver.getCurrentUrl();
+        return finalUrl != null && finalUrl.contains("/signup");
     }
 
     private WebElement waitForVisible(By locator) {
-        return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+        WebElement el = wait.until(ExpectedConditions.presenceOfElementLocated(locator));
+        try {
+            ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", el);
+        } catch (Exception ignored) {
+        }
+        return wait.until(ExpectedConditions.visibilityOf(el));
+    }
+
+    private void safeClick(By locator) {
+        WebElement el = waitForVisible(locator);
+        try {
+            el.click();
+        } catch (Exception e) {
+            ((JavascriptExecutor) driver).executeScript("arguments[0].click();", el);
+        }
+    }
+
+    public void checkLinkBroken(By element) {
+        String href = wait.until(ExpectedConditions.presenceOfElementLocated(element)).getDomAttribute("href");
+        if (href != null && href.startsWith("/")) {
+            href = "https://www.automationexercise.com" + href;
+        }
+        try {
+            URL url = new URI(href).toURL();
+            Response response = RestAssured.given().get(url);
+            System.out.println("Link response: " + response.getStatusLine());
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to verify link for locator: " + element, e);
+        }
     }
 
     public void openSignupLoginPage() {
         checkLinkBroken(signupLoginLinkCssAttr);
-        waitForVisible(signupLoginLinkCssAttr).click();
+        safeClick(signupLoginLinkCssAttr);
     }
 
     public void startSignup(String name, String email) {
         WebElement nameField = waitForVisible(signupNameInputCssAttr);
         nameField.clear();
-        nameField.sendKeys(name);
+        if (name != null && !name.isEmpty()) {
+            nameField.sendKeys(name);
+        }
 
         WebElement emailField = waitForVisible(signupEmailInputCssAttr);
         emailField.clear();
-        emailField.sendKeys(email);
+        if (email != null && !email.isEmpty()) {
+            emailField.sendKeys(email);
+        }
 
-        waitForVisible(signupButtonCssAttr).click();
+        safeClick(signupButtonCssAttr);
     }
 
     public String getEmailAlreadyExistError() {
-        return waitForVisible(emailAlreadyExistError).getText().trim();
+        long end = System.currentTimeMillis() + 4000;
+        while (System.currentTimeMillis() < end) {
+            List<WebElement> elems = driver.findElements(emailAlreadyExistError);
+            if (!elems.isEmpty() && elems.get(0).isDisplayed()) {
+                return elems.get(0).getText().trim();
+            }
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return "";
     }
 
     public boolean isEnterAccountInfoHeaderVisible() {
-        return waitForVisible(enterAccountInfoHeader).isDisplayed();
+        List<WebElement> elems = driver.findElements(enterAccountInfoHeader);
+        return !elems.isEmpty() && elems.get(0).isDisplayed();
     }
 
     public String getPrefilledAccountName() {
@@ -123,29 +170,37 @@ public class SignUpPage extends BasePage {
     public void fillPasswordOnly(String password) {
         WebElement passField = waitForVisible(passwordInput);
         passField.clear();
-        passField.sendKeys(password);
+        if (password != null && !password.isEmpty()) {
+            passField.sendKeys(password);
+        }
     }
 
     public void fillAccountInformation(boolean isMr, String password, String day, String month, String year) {
         if (isMr) {
-            waitForVisible(titleMrRadio).click();
+            safeClick(titleMrRadio);
         } else {
-            waitForVisible(titleMrsRadio).click();
+            safeClick(titleMrsRadio);
         }
         fillPasswordOnly(password);
-        new org.openqa.selenium.support.ui.Select(waitForVisible(daysDropdown)).selectByVisibleText(day);
-        new org.openqa.selenium.support.ui.Select(waitForVisible(monthsDropdown)).selectByVisibleText(month);
-        new org.openqa.selenium.support.ui.Select(waitForVisible(yearsDropdown)).selectByVisibleText(year);
+        if (day != null && !day.isEmpty()) {
+            new Select(waitForVisible(daysDropdown)).selectByVisibleText(day);
+        }
+        if (month != null && !month.isEmpty()) {
+            new Select(waitForVisible(monthsDropdown)).selectByVisibleText(month);
+        }
+        if (year != null && !year.isEmpty()) {
+            new Select(waitForVisible(yearsDropdown)).selectByVisibleText(year);
+        }
     }
 
     public void setNewsletterAndOffers(boolean newsletter, boolean offers) {
         WebElement newsBox = waitForVisible(newsletterCheckbox);
         if (newsBox.isSelected() != newsletter) {
-            newsBox.click();
+            safeClick(newsletterCheckbox);
         }
         WebElement offersBox = waitForVisible(specialOffersCheckbox);
         if (offersBox.isSelected() != offers) {
-            offersBox.click();
+            safeClick(specialOffersCheckbox);
         }
     }
 
@@ -155,11 +210,10 @@ public class SignUpPage extends BasePage {
     }
 
     public void toggleNewsletterTwiceAndLeaveChecked() {
-        WebElement newsBox = waitForVisible(newsletterCheckbox);
-        newsBox.click();
-        newsBox.click();
-        if (!newsBox.isSelected()) {
-            newsBox.click();
+        safeClick(newsletterCheckbox);
+        safeClick(newsletterCheckbox);
+        if (!waitForVisible(newsletterCheckbox).isSelected()) {
+            safeClick(newsletterCheckbox);
         }
     }
 
@@ -167,68 +221,85 @@ public class SignUpPage extends BasePage {
             String firstName, String lastName, String company, String address1, String address2,
             String country, String state, String city, String zipcode, String mobileNumber
     ) {
-        waitForVisible(firstNameInput).clear();
-        waitForVisible(firstNameInput).sendKeys(firstName);
+        WebElement firstNameEl = waitForVisible(firstNameInput);
+        firstNameEl.clear();
+        firstNameEl.sendKeys(firstName);
 
-        waitForVisible(lastNameInput).clear();
-        waitForVisible(lastNameInput).sendKeys(lastName);
+        WebElement lastNameEl = waitForVisible(lastNameInput);
+        lastNameEl.clear();
+        lastNameEl.sendKeys(lastName);
 
-        waitForVisible(companyInput).clear();
-        waitForVisible(companyInput).sendKeys(company);
+        WebElement companyEl = waitForVisible(companyInput);
+        companyEl.clear();
+        companyEl.sendKeys(company);
 
-        waitForVisible(address1Input).clear();
-        waitForVisible(address1Input).sendKeys(address1);
+        WebElement address1El = waitForVisible(address1Input);
+        address1El.clear();
+        address1El.sendKeys(address1);
 
-        waitForVisible(address2Input).clear();
-        waitForVisible(address2Input).sendKeys(address2);
+        WebElement address2El = waitForVisible(address2Input);
+        address2El.clear();
+        address2El.sendKeys(address2);
 
-        new org.openqa.selenium.support.ui.Select(waitForVisible(countryDropdown)).selectByVisibleText(country);
+        new Select(waitForVisible(countryDropdown)).selectByVisibleText(country);
 
-        waitForVisible(stateInput).clear();
-        waitForVisible(stateInput).sendKeys(state);
+        WebElement stateEl = waitForVisible(stateInput);
+        stateEl.clear();
+        stateEl.sendKeys(state);
 
-        waitForVisible(cityInput).clear();
-        waitForVisible(cityInput).sendKeys(city);
+        WebElement cityEl = waitForVisible(cityInput);
+        cityEl.clear();
+        cityEl.sendKeys(city);
 
-        waitForVisible(zipcodeInput).clear();
-        waitForVisible(zipcodeInput).sendKeys(zipcode);
+        WebElement zipcodeEl = waitForVisible(zipcodeInput);
+        zipcodeEl.clear();
+        zipcodeEl.sendKeys(zipcode);
 
-        waitForVisible(mobileNumberInput).clear();
-        waitForVisible(mobileNumberInput).sendKeys(mobileNumber);
+        WebElement mobileEl = waitForVisible(mobileNumberInput);
+        mobileEl.clear();
+        mobileEl.sendKeys(mobileNumber);
     }
 
     public void clickCreateAccount() {
-        waitForVisible(createAccountButtonCssAttr).click();
+        safeClick(createAccountButtonCssAttr);
     }
 
     public boolean isAccountCreatedVisible() {
-        return waitForVisible(accountCreatedHeaderCssAttr).isDisplayed();
+        long end = System.currentTimeMillis() + 4000;
+        while (System.currentTimeMillis() < end) {
+            List<WebElement> elems = driver.findElements(accountCreatedHeaderCssAttr);
+            if (!elems.isEmpty() && elems.get(0).isDisplayed()) {
+                return true;
+            }
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return false;
     }
 
     public void clickContinue() {
         checkLinkBroken(continueButtonCssAttr);
-        waitForVisible(continueButtonCssAttr).click();
+        safeClick(continueButtonCssAttr);
     }
 
     public boolean isLoggedInAsVisible(String username) {
-        try {
-            return waitForVisible(loggedInAsUsernameText).getText().contains(username);
-        } catch (Exception e) {
-            return false;
+        long end = System.currentTimeMillis() + 4000;
+        while (System.currentTimeMillis() < end) {
+            List<WebElement> elems = driver.findElements(loggedInAsUsernameText);
+            if (!elems.isEmpty() && elems.get(0).isDisplayed() && elems.get(0).getText().contains(username)) {
+                return true;
+            }
+            try {
+                Thread.sleep(200);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+                break;
+            }
         }
-    }
-
-    public void checkLinkBroken(By element) {
-        String href = wait.until(ExpectedConditions.presenceOfElementLocated(element)).getDomAttribute("href");
-        if (href != null && href.startsWith("/")) {
-            href = "https://automationexercise.com" + href;
-        }
-        try {
-            URL url = new URI(href).toURL();
-            Response response = RestAssured.given().get(url);
-            System.out.println("Link response: " + response.getStatusLine());
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to verify link for locator: " + element, e);
-        }
+        return false;
     }
 }
