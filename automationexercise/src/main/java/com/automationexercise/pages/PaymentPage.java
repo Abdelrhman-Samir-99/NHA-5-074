@@ -1,4 +1,15 @@
 package com.automationexercise.pages;
 
-public class PaymentPage {
+import com.automationexercise.base.BasePage;
+import org.openqa.selenium.WebDriver;
+
+public class PaymentPage extends BasePage {
+
+    public PaymentPage(WebDriver driver) {
+        super(driver);
+    }
+
+    public String getPageTitle() {
+        return driver.getTitle();
+    }
 }

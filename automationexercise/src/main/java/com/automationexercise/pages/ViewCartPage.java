@@ -1,4 +1,15 @@
 package com.automationexercise.pages;
 
-public class ViewCartPage {
+import com.automationexercise.base.BasePage;
+import org.openqa.selenium.WebDriver;
+
+public class ViewCartPage extends BasePage {
+
+    public ViewCartPage(WebDriver driver) {
+        super(driver);
+    }
+
+    public String getPageTitle() {
+        return driver.getTitle();
+    }
 }

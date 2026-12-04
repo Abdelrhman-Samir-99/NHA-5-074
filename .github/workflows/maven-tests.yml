@@ -21,6 +21,15 @@ jobs:
           java-version: "26"
           cache: maven
 
+      - name: Install Microsoft Edge
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl gpg
+          curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /usr/share/keyrings/microsoft-edge.gpg > /dev/null
+          echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-edge.gpg] https://packages.microsoft.com/repos/edge stable main" | sudo tee /etc/apt/sources.list.d/microsoft-edge.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y microsoft-edge-stable
+
       - name: Run Maven tests
         working-directory: automationexercise
         run: mvn -B test
