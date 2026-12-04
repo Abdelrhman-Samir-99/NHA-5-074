@@ -5,7 +5,7 @@ import com.automationexercise.pages.HomePage;
 import org.testng.Assert;
 import org.testng.annotations.Test;
 
-public class RegistrationSignInPageTest extends BaseTest {
+public class LogInPageTest extends BaseTest {
 
 
 }

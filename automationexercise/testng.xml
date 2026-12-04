@@ -1,0 +1,73 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="AutomationExercise Epics Suite">
+
+    <test name="Epic 1">
+        <groups>
+            <run>
+                <include name="epic1"/>
+                <include name="login"/>
+                <include name="signup"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.automationexercise.tests.LogInPageTest"/>
+            <class name="com.automationexercise.tests.SignUpPageTest"/>
+        </classes>
+    </test>
+
+    <test name="Epic 2 Tests">
+        <groups>
+            <run>
+                <include name="epic2"/>
+            </run>
+        </groups>
+        <classes>
+
+        </classes>
+    </test>
+
+    <test name="Epic 3 Tests">
+        <groups>
+            <run>
+                <include name="epic3"/>
+            </run>
+        </groups>
+        <classes>
+
+        </classes>
+    </test>
+
+    <test name="Epic 4 Tests">
+        <groups>
+            <run>
+                <include name="epic4"/>
+            </run>
+        </groups>
+        <classes>
+
+        </classes>
+    </test>
+
+    <test name="Epic 5 Tests">
+        <groups>
+            <run>
+                <include name="epic5"/>
+            </run>
+        </groups>
+        <classes>
+
+        </classes>
+    </test>
+
+    <test name="Epic 6 Tests">
+        <groups>
+            <run>
+                <include name="epic6"/>
+            </run>
+        </groups>
+        <classes>
+
+        </classes>
+    </test>
+
+</suite>

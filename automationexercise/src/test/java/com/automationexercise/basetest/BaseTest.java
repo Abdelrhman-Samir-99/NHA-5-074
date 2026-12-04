@@ -11,7 +11,7 @@ public class BaseTest {
     protected WebDriver driver;
     protected static final String BASE_URL = "https://www.automationexercise.com/";
 
-    @BeforeMethod
+    @BeforeMethod(alwaysRun = true)
     public void setUp() {
         EdgeOptions options = new EdgeOptions();
         options.addArguments("--window-size=1920,1080");
