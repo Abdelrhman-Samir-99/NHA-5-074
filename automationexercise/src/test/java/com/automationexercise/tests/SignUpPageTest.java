@@ -1,6 +1,7 @@
 package com.automationexercise.tests;
 
 import com.automationexercise.basetest.BaseTest;
+import com.automationexercise.pages.LogInPage;
 import com.automationexercise.pages.SignUpPage;
 import org.testng.Assert;
 import org.testng.annotations.Test;
@@ -471,14 +472,41 @@ public class SignUpPageTest extends BaseTest {
 
     @Test(priority = 23, groups = {"epic1", "signup"})
     public void tc038_verifyDeletedEmailCanBeReusedToRegisterNewAccount() {
+        String reusableEmail = "tc038_" + System.currentTimeMillis() + "@gmail.com";
         SignUpPage signUpPage = new SignUpPage(driver);
         signUpPage.openSignupLoginPage();
-        signUpPage.startSignup(DEFAULT_NAME, DEFAULT_EMAIL);
+        signUpPage.startSignup(DEFAULT_NAME, reusableEmail);
 
         if (!signUpPage.isEnterAccountInfoHeaderVisible()) {
-            Assert.fail("[TC-038 | epic1 | signup] Expected account-info form for previously deleted email '"
-                    + DEFAULT_EMAIL + "', but got URL " + driver.getCurrentUrl()
-                    + " (message: '" + signUpPage.getEmailAlreadyExistError() + "').");
+            Assert.fail("[TC-038 | epic1 | signup] Could not start registration for email '"
+                    + reusableEmail + "' (message: '" + signUpPage.getEmailAlreadyExistError() + "').");
+        }
+
+        signUpPage.fillAccountInformation(true, DEFAULT_PASSWORD, "10", "May", "1992");
+        signUpPage.fillAddressInformation(
+                DEFAULT_NAME, "Doe", "Org", "123 Main St", "",
+                "United States", "Texas", "Austin", "73301", "5125550199"
+        );
+        signUpPage.clickCreateAccount();
+        Assert.assertTrue(
+                signUpPage.isAccountCreatedVisible(),
+                "[TC-038 | epic1 | signup] Initial account creation failed for '" + reusableEmail + "'."
+        );
+
+        signUpPage.clickContinue();
+        LogInPage loginPage = new LogInPage(driver);
+        loginPage.clickDeleteAccount();
+        Assert.assertTrue(
+                loginPage.isAccountDeletedVisible(),
+                "[TC-038 | epic1 | signup] Account deletion failed for '" + reusableEmail + "'."
+        );
+        loginPage.clickContinueAfterDelete();
+
+        signUpPage.openSignupLoginPage();
+        signUpPage.startSignup(DEFAULT_NAME, reusableEmail);
+        if (!signUpPage.isEnterAccountInfoHeaderVisible()) {
+            Assert.fail("[TC-038 | epic1 | signup] Deleted email could not be reused: '"
+                    + reusableEmail + "' (message: '" + signUpPage.getEmailAlreadyExistError() + "').");
         }
 
         signUpPage.fillAccountInformation(true, DEFAULT_PASSWORD, "10", "May", "1992");
@@ -491,7 +519,7 @@ public class SignUpPageTest extends BaseTest {
         Assert.assertEquals(
                 signUpPage.isAccountCreatedVisible(),
                 true,
-                "[TC-038 | epic1 | signup] Actual account creation state for reused email '" + DEFAULT_EMAIL + "' did not match expected (true)."
+                "[TC-038 | epic1 | signup] Actual account creation state for reused email '" + reusableEmail + "' did not match expected (true)."
         );
     }
 }

@@ -102,15 +102,23 @@ public class SignUpPage extends BasePage {
 
     public void checkLinkBroken(By element) {
         String href = wait.until(ExpectedConditions.presenceOfElementLocated(element)).getDomAttribute("href");
-        if (href != null && href.startsWith("/")) {
+        if (href == null || href.isBlank()) {
+            throw new IllegalStateException("Element has no href to verify: " + element);
+        }
+        if (href.startsWith("/")) {
             href = "https://www.automationexercise.com" + href;
         }
+        Response response;
         try {
             URL url = new URI(href).toURL();
-            Response response = RestAssured.given().get(url);
-            System.out.println("Link response: " + response.getStatusLine());
+            response = RestAssured.given().get(url);
         } catch (Exception e) {
             throw new RuntimeException("Failed to verify link for locator: " + element, e);
+        }
+        if (response.getStatusCode() >= 400) {
+            throw new IllegalStateException(
+                    "Broken link for locator " + element + ": HTTP " + response.getStatusCode()
+            );
         }
     }
 

@@ -30,16 +30,28 @@ public class LogInPageTest extends BaseTest {
             SignUpPage signUpPage = new SignUpPage(setupDriver);
             signUpPage.openSignupLoginPage();
             signUpPage.startSignup(VALID_USERNAME, VALID_EMAIL);
-            if (signUpPage.isEnterAccountInfoHeaderVisible()) {
-                signUpPage.fillAccountInformation(true, VALID_PASSWORD, "15", "May", "1992");
-                signUpPage.fillAddressInformation(
-                        "John", "Doe", "QA Co", "123 Main St", "Apt 4",
-                        "United States", "California", "Los Angeles", "90001", "+12135550199"
-                );
-                signUpPage.clickCreateAccount();
+            if (!signUpPage.isEnterAccountInfoHeaderVisible()) {
+                String signupError = signUpPage.getEmailAlreadyExistError();
+                if (!"Email Address already exist!".equals(signupError)) {
+                    throw new IllegalStateException(
+                            "Unable to prepare login test account; signup error was '" + signupError
+                                    + "' at URL " + setupDriver.getCurrentUrl()
+                    );
+                }
+                return;
             }
-        } catch (Exception ignored) {
-            // If account already exists or signup form is not shown, tests will verify login behavior directly
+
+            signUpPage.fillAccountInformation(true, VALID_PASSWORD, "15", "May", "1992");
+            signUpPage.fillAddressInformation(
+                    "John", "Doe", "QA Co", "123 Main St", "Apt 4",
+                    "United States", "California", "Los Angeles", "90001", "+12135550199"
+            );
+            signUpPage.clickCreateAccount();
+            if (!signUpPage.isAccountCreatedVisible()) {
+                throw new IllegalStateException(
+                        "Unable to create login test account at URL " + setupDriver.getCurrentUrl()
+                );
+            }
         } finally {
             setupDriver.quit();
         }
@@ -51,7 +63,8 @@ public class LogInPageTest extends BaseTest {
         loginPage.openLoginPage();
         loginPage.login(VALID_EMAIL, VALID_PASSWORD);
 
-        String expectedResult = "Logged in as " + VALID_USERNAME + " | Logout & Delete visible | Signup/Login hidden";
+        String expectedResult = "Logged in as " + VALID_USERNAME
+                + ": true | Logout & Delete visible: true | Signup/Login hidden: true";
         String actualResult = String.format(
                 "Logged in as %s: %s | Logout & Delete visible: %s | Signup/Login hidden: %s",
                 VALID_USERNAME,
@@ -62,7 +75,7 @@ public class LogInPageTest extends BaseTest {
 
         Assert.assertEquals(
                 actualResult,
-                "Logged in as " + VALID_USERNAME + ": true | Logout & Delete visible: true | Signup/Login hidden: true",
+                expectedResult,
                 "[TC-023 | epic1 | login] Actual login header state did not match expected (" + expectedResult + ") on URL: " + driver.getCurrentUrl()
         );
     }
@@ -368,12 +381,8 @@ public class LogInPageTest extends BaseTest {
         loginPage.login(VALID_EMAIL, VALID_PASSWORD);
 
         String errorMsg = loginPage.getInvalidLoginErrorMessage();
-        Assert.assertEquals(
-                actualResult,
-                "Logged in as " + VALID_USERNAME + ": true | Logout & Delete visible: true | Signup/Login hidden: true",
-                "[TC-023 | epic1 | login] Actual login header state did not match expected ("
-                        + expectedResult + ") on URL: " + driver.getCurrentUrl()
-                        + " | errorMsg: '" + errorMsg + "'"
-        );
+        String actualResult = "error=" + errorMsg;
+        String expectedResult = "error=Your email or password is incorrect!";
+        Assert.assertEquals(actualResult, expectedResult, "[TC-037 | epic1 | login] Mismatch: " + errorMsg);
     }
 }
