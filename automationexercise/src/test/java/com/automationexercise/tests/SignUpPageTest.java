@@ -52,7 +52,7 @@ public class SignUpPageTest extends BaseTest {
         signUpPage.openSignupLoginPage();
         signUpPage.startSignup(DEFAULT_NAME, DEFAULT_EMAIL);
 
-        if (!signUpPage.isOnSignUpPage()) {
+        if (!signUpPage.isEnterAccountInfoHeaderVisible()) {
             String dupError = signUpPage.getEmailAlreadyExistError();
             if ("Email Address already exist!".equals(dupError)) {
                 Assert.assertTrue(true, "[TC-008 | epic1 | signup] Account '" + DEFAULT_EMAIL + "' already exists.");
@@ -344,6 +344,7 @@ public class SignUpPageTest extends BaseTest {
         signUpPage.startSignup(DEFAULT_NAME, uniqueEmail);
         signUpPage.fillAccountInformation(true, "Test@1234", "10", "April", "1994");
         signUpPage.setNewsletterAndOffers(true, true);
+        boolean checkboxesChecked = signUpPage.areNewsletterAndOffersChecked(true, true);
 
         signUpPage.fillAddressInformation(
                 DEFAULT_NAME, "Doe", "Org", "123 Main St", "",
@@ -351,7 +352,7 @@ public class SignUpPageTest extends BaseTest {
         );
         signUpPage.clickCreateAccount();
 
-        String actualResult = "checkboxesChecked=" + signUpPage.areNewsletterAndOffersChecked(true, true)
+        String actualResult = "checkboxesChecked=" + checkboxesChecked
                 + "; accountCreated=" + signUpPage.isAccountCreatedVisible();
         Assert.assertEquals(
                 actualResult,
@@ -368,6 +369,7 @@ public class SignUpPageTest extends BaseTest {
         signUpPage.startSignup(DEFAULT_NAME, uniqueEmail);
         signUpPage.fillAccountInformation(true, "Test@1234", "10", "April", "1994");
         signUpPage.setNewsletterAndOffers(false, false);
+        boolean checkboxesUnchecked = signUpPage.areNewsletterAndOffersChecked(false, false);
 
         signUpPage.fillAddressInformation(
                 DEFAULT_NAME, "Doe", "Org", "123 Main St", "",
@@ -375,7 +377,7 @@ public class SignUpPageTest extends BaseTest {
         );
         signUpPage.clickCreateAccount();
 
-        String actualResult = "checkboxesUnchecked=" + signUpPage.areNewsletterAndOffersChecked(false, false)
+        String actualResult = "checkboxesUnchecked=" + checkboxesUnchecked
                 + "; accountCreated=" + signUpPage.isAccountCreatedVisible();
         Assert.assertEquals(
                 actualResult,
@@ -394,6 +396,7 @@ public class SignUpPageTest extends BaseTest {
 
         signUpPage.toggleNewsletterTwiceAndLeaveChecked();
         signUpPage.setNewsletterAndOffers(true, false);
+        boolean stateMatch = signUpPage.areNewsletterAndOffersChecked(true, false);
 
         signUpPage.fillAddressInformation(
                 DEFAULT_NAME, "Doe", "Org", "123 Main St", "",
@@ -401,7 +404,7 @@ public class SignUpPageTest extends BaseTest {
         );
         signUpPage.clickCreateAccount();
 
-        String actualResult = "stateMatch=" + signUpPage.areNewsletterAndOffersChecked(true, false)
+        String actualResult = "stateMatch=" + stateMatch
                 + "; accountCreated=" + signUpPage.isAccountCreatedVisible();
         Assert.assertEquals(
                 actualResult,
@@ -433,13 +436,13 @@ public class SignUpPageTest extends BaseTest {
         signUpPage.startSignup(DEFAULT_NAME, DEFAULT_EMAIL);
 
         String actualResult = "error=" + signUpPage.getEmailAlreadyExistError()
-                + "; redirectedToSignUp=" + signUpPage.isOnSignUpPage();
-        String expectedResult = "error=Email Address already exist!; redirectedToSignUp=false";
+                + "; accountInfoFormShown=" + signUpPage.isEnterAccountInfoHeaderVisible();
+        String expectedResult = "error=Email Address already exist!; accountInfoFormShown=false";
 
         Assert.assertEquals(
                 actualResult,
                 expectedResult,
-                "[TC-021 | epic1 | signup] Actual post-duplicate-error page state did not match expected. URL: " + driver.getCurrentUrl()
+                "[TC-021 | epic1 | signup] Actual post-duplicate-error state did not match expected. URL: " + driver.getCurrentUrl()
         );
     }
 
@@ -472,9 +475,9 @@ public class SignUpPageTest extends BaseTest {
         signUpPage.openSignupLoginPage();
         signUpPage.startSignup(DEFAULT_NAME, DEFAULT_EMAIL);
 
-        if (!signUpPage.isOnSignUpPage()) {
-            Assert.fail("[TC-038 | epic1 | signup] Expected navigation to /signup for previously deleted email '"
-                    + DEFAULT_EMAIL + "', but stayed on " + driver.getCurrentUrl()
+        if (!signUpPage.isEnterAccountInfoHeaderVisible()) {
+            Assert.fail("[TC-038 | epic1 | signup] Expected account-info form for previously deleted email '"
+                    + DEFAULT_EMAIL + "', but got URL " + driver.getCurrentUrl()
                     + " (message: '" + signUpPage.getEmailAlreadyExistError() + "').");
         }
 

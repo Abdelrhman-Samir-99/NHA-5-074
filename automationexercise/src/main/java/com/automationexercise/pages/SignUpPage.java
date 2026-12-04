@@ -15,11 +15,11 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 import java.net.URI;
 import java.net.URL;
 import java.time.Duration;
-import java.util.List;
 
 public class SignUpPage extends BasePage {
 
     private final WebDriverWait wait;
+    private final WebDriverWait shortWait;
 
     // links
     private final By signupLoginLinkCssAttr = By.cssSelector("[href='/login']");
@@ -62,24 +62,15 @@ public class SignUpPage extends BasePage {
     public SignUpPage(WebDriver driver) {
         super(driver);
         this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+        this.shortWait = new WebDriverWait(driver, Duration.ofSeconds(3));
     }
 
     public boolean isOnSignUpPage() {
-        long end = System.currentTimeMillis() + 3000;
-        while (System.currentTimeMillis() < end) {
-            String url = driver.getCurrentUrl();
-            if (url != null && url.contains("/signup")) {
-                return true;
-            }
-            try {
-                Thread.sleep(200);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-                break;
-            }
+        try {
+            return shortWait.until(ExpectedConditions.urlContains("/signup"));
+        } catch (TimeoutException e) {
+            return false;
         }
-        String finalUrl = driver.getCurrentUrl();
-        return finalUrl != null && finalUrl.contains("/signup");
     }
 
     private WebElement waitForVisible(By locator) {
@@ -145,37 +136,19 @@ public class SignUpPage extends BasePage {
     }
 
     public String getEmailAlreadyExistError() {
-        long end = System.currentTimeMillis() + 3000;
-        while (System.currentTimeMillis() < end) {
-            List<WebElement> elems = driver.findElements(emailAlreadyExistError);
-            if (!elems.isEmpty() && elems.get(0).isDisplayed()) {
-                return elems.get(0).getText().trim();
-            }
-            try {
-                Thread.sleep(200);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-                break;
-            }
+        try {
+            return shortWait.until(ExpectedConditions.visibilityOfElementLocated(emailAlreadyExistError)).getText().trim();
+        } catch (TimeoutException e) {
+            return "";
         }
-        return "";
     }
 
     public boolean isEnterAccountInfoHeaderVisible() {
-        long end = System.currentTimeMillis() + 3000;
-        while (System.currentTimeMillis() < end) {
-            List<WebElement> elems = driver.findElements(enterAccountInfoHeader);
-            if (!elems.isEmpty() && elems.get(0).isDisplayed()) {
-                return true;
-            }
-            try {
-                Thread.sleep(200);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-                break;
-            }
+        try {
+            return shortWait.until(ExpectedConditions.visibilityOfElementLocated(enterAccountInfoHeader)).isDisplayed();
+        } catch (TimeoutException e) {
+            return false;
         }
-        return false;
     }
 
     public String getPrefilledAccountName() {
@@ -284,20 +257,13 @@ public class SignUpPage extends BasePage {
     }
 
     public boolean isAccountCreatedVisible() {
-        long end = System.currentTimeMillis() + 4000;
-        while (System.currentTimeMillis() < end) {
-            List<WebElement> elems = driver.findElements(accountCreatedHeaderCssAttr);
-            if (!elems.isEmpty() && elems.get(0).isDisplayed()) {
-                return true;
-            }
-            try {
-                Thread.sleep(200);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-                break;
-            }
+        try {
+            return new WebDriverWait(driver, Duration.ofSeconds(4))
+                    .until(ExpectedConditions.visibilityOfElementLocated(accountCreatedHeaderCssAttr))
+                    .isDisplayed();
+        } catch (TimeoutException e) {
+            return false;
         }
-        return false;
     }
 
     public void clickContinue() {
@@ -306,19 +272,11 @@ public class SignUpPage extends BasePage {
     }
 
     public boolean isLoggedInAsVisible(String username) {
-        long end = System.currentTimeMillis() + 4000;
-        while (System.currentTimeMillis() < end) {
-            List<WebElement> elems = driver.findElements(loggedInAsUsernameText);
-            if (!elems.isEmpty() && elems.get(0).isDisplayed() && elems.get(0).getText().contains(username)) {
-                return true;
-            }
-            try {
-                Thread.sleep(200);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-                break;
-            }
+        try {
+            return new WebDriverWait(driver, Duration.ofSeconds(4))
+                    .until(ExpectedConditions.textToBePresentInElementLocated(loggedInAsUsernameText, username));
+        } catch (TimeoutException e) {
+            return false;
         }
-        return false;
     }
 }

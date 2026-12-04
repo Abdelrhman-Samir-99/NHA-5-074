@@ -30,7 +30,7 @@ public class LogInPageTest extends BaseTest {
             SignUpPage signUpPage = new SignUpPage(setupDriver);
             signUpPage.openSignupLoginPage();
             signUpPage.startSignup(VALID_USERNAME, VALID_EMAIL);
-            if (signUpPage.isOnSignUpPage()) {
+            if (signUpPage.isEnterAccountInfoHeaderVisible()) {
                 signUpPage.fillAccountInformation(true, VALID_PASSWORD, "15", "May", "1992");
                 signUpPage.fillAddressInformation(
                         "John", "Doe", "QA Co", "123 Main St", "Apt 4",
