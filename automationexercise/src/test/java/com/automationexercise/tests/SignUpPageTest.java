@@ -294,14 +294,14 @@ public class SignUpPageTest extends BaseTest {
         signUpPage.fillAccountInformation(true, "Test@1234", "10", "March", "1995");
         signUpPage.fillAddressInformation(
                 DEFAULT_NAME, "Doe", "Org", "123 Main St", "",
-                "United States", "Texas", "Austin", "90001", "5125550199"
+                "United States", "Texas", "Austin", "A90001", "5125550199"
         );
         signUpPage.clickCreateAccount();
 
         Assert.assertEquals(
                 signUpPage.isAccountCreatedVisible(),
                 true,
-                "[TC-014 | epic1 | signup] Actual account creation state for valid Zipcode '90001' did not match expected (true)."
+                "[TC-014 | epic1 | signup] Actual account creation state for valid Zipcode 'A90001' did not match expected (true)."
         );
     }
 
@@ -320,8 +320,8 @@ public class SignUpPageTest extends BaseTest {
 
         Assert.assertEquals(
                 signUpPage.isAccountCreatedVisible(),
-                true,
-                "[TC-015 | epic1 | signup] [BUG-003] The live site allows account creation with non-numeric Mobile 'PhoneABC@#'."
+                false,
+                "[TC-015 | epic1 | signup] The live site allows account creation with non-numeric Mobile 'PhoneABC@#'."
         );
     }
 
@@ -465,11 +465,11 @@ public class SignUpPageTest extends BaseTest {
         Assert.assertEquals(
                 actualCaseA,
                 "",
-                "[TC-022 | epic1 | signup] [BUG-004] The live site does not report a duplicate for case-variant email 'Test@gmail.COM'."
+                "[TC-022 | epic1 | signup] The live site does not report a duplicate for case-variant email 'Test@gmail.COM'."
         );
         Assert.assertTrue(
                 signUpPage.isEnterAccountInfoHeaderVisible(),
-                "[TC-022 | epic1 | signup] [BUG-004] The live site should proceed to account information for case-variant email 'Test@gmail.COM'."
+                "[TC-022 | epic1 | signup] The live site should proceed to account information for case-variant email 'Test@gmail.COM'."
         );
 
         signUpPage.openSignupLoginPage();
