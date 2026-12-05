@@ -13,8 +13,13 @@ import java.nio.file.Paths;
 public final class ExtentReportManager {
 
     private static final Path REPORT_DIRECTORY = Paths.get("target", "extent-reports");
-    private static final ThreadLocal<ExtentTest> TEST = new ThreadLocal<>();
     private static ExtentReports extentReports;
+
+    static {
+        Runtime.getRuntime().addShutdownHook(
+                new Thread(ExtentReportManager::flushReports, "extent-report-flush")
+        );
+    }
 
     private ExtentReportManager() {
     }
@@ -54,16 +59,7 @@ public final class ExtentReportManager {
                 }
             }
         }
-        TEST.set(test);
         return test;
-    }
-
-    public static ExtentTest getTest() {
-        return TEST.get();
-    }
-
-    public static void removeTest() {
-        TEST.remove();
     }
 
     public static synchronized void flushReports() {

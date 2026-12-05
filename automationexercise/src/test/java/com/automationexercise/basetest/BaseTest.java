@@ -1,14 +1,11 @@
 package com.automationexercise.basetest;
 
-import com.automationexercise.customlisteners.ExtentTestListener;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
-import org.testng.annotations.Listeners;
 
-@Listeners(ExtentTestListener.class)
 public class BaseTest {
 
     protected WebDriver driver;
