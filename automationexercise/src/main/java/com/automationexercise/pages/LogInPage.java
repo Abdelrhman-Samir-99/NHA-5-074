@@ -180,6 +180,23 @@ public class LogInPage extends BasePage {
         waitForVisible(logoutLinkCssAttr);
         checkLinkBroken(logoutLinkCssAttr);
         safeClick(logoutLinkCssAttr);
+
+        if (driver.getCurrentUrl().contains("#google_vignette")) {
+            driver.navigate().to(SITE_ORIGIN + "/logout");
+        } else {
+            try {
+                shortWait.until(ExpectedConditions.urlContains("/login"));
+            } catch (TimeoutException e) {
+                if (!driver.getCurrentUrl().contains("#google_vignette")) {
+                    throw e;
+                }
+                driver.navigate().to(SITE_ORIGIN + "/logout");
+            }
+        }
+
+        wait.until(ExpectedConditions.urlContains("/login"));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(signupLoginLinkCssAttr));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(loggedInAsUsernameText));
     }
 
     public void clickDeleteAccount() {
@@ -234,49 +251,57 @@ public class LogInPage extends BasePage {
         if (href.endsWith("/logout") || href.endsWith("/delete_account")) {
             return;
         }
-        HttpURLConnection connection = null;
-        int statusCode = -1;
-        IOException lastFailure = null;
+        int statusCode;
         try {
             URL url = new URI(href).toURL();
-            for (int attempt = 1; attempt <= LINK_CHECK_ATTEMPTS; attempt++) {
-                try {
-                    connection = (HttpURLConnection) url.openConnection();
-                    connection.setConnectTimeout(LINK_CHECK_TIMEOUT_MILLIS);
-                    connection.setReadTimeout(LINK_CHECK_TIMEOUT_MILLIS);
-                    connection.setRequestMethod("GET");
-                    statusCode = connection.getResponseCode();
-                } catch (IOException e) {
-                    lastFailure = e;
-                    if (attempt == LINK_CHECK_ATTEMPTS) {
-                        throw e;
-                    }
-                } finally {
-                    if (connection != null) {
-                        connection.disconnect();
-                        connection = null;
-                    }
-                }
-
-                if (statusCode != HttpURLConnection.HTTP_UNAVAILABLE) {
-                    break;
-                }
-                if (attempt < LINK_CHECK_ATTEMPTS) {
-                    Thread.sleep(500L * attempt);
-                }
+            statusCode = getHttpStatus(url);
+            if (statusCode == HttpURLConnection.HTTP_UNAVAILABLE) {
+                statusCode = waitForLinkRecovery(url, element);
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new RuntimeException("Interrupted while checking link for locator: " + element, e);
         } catch (Exception e) {
             throw new RuntimeException("Failed to verify link for locator: " + element, e);
-        }
-        if (statusCode == -1 && lastFailure != null) {
-            throw new RuntimeException("Failed to verify link for locator: " + element, lastFailure);
         }
         if (statusCode == HttpURLConnection.HTTP_NOT_FOUND || statusCode == HttpURLConnection.HTTP_GONE) {
             throw new IllegalStateException(
                     "Broken link for locator " + element + ": HTTP " + statusCode
+            );
+        }
+    }
+
+    private int getHttpStatus(URL url) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        try {
+            connection.setConnectTimeout(LINK_CHECK_TIMEOUT_MILLIS);
+            connection.setReadTimeout(LINK_CHECK_TIMEOUT_MILLIS);
+            connection.setRequestMethod("GET");
+            return connection.getResponseCode();
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private int waitForLinkRecovery(URL url, By element) throws IOException {
+        int[] statusCode = {HttpURLConnection.HTTP_UNAVAILABLE};
+        IOException[] lastFailure = {null};
+        try {
+            new WebDriverWait(driver, Duration.ofMillis(500L * LINK_CHECK_ATTEMPTS))
+                    .pollingEvery(Duration.ofMillis(500))
+                    .until(currentDriver -> {
+                        try {
+                            statusCode[0] = getHttpStatus(url);
+                            lastFailure[0] = null;
+                            return statusCode[0] != HttpURLConnection.HTTP_UNAVAILABLE;
+                        } catch (IOException e) {
+                            lastFailure[0] = e;
+                            return false;
+                        }
+                    });
+            return statusCode[0];
+        } catch (TimeoutException e) {
+            throw new IOException(
+                    "Link remained unavailable after retries for locator " + element
+                            + " (HTTP " + statusCode[0] + ")",
+                    lastFailure[0] == null ? e : lastFailure[0]
             );
         }
     }

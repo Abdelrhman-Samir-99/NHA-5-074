@@ -17,14 +17,19 @@ import java.net.URI;
 import java.net.URL;
 import java.time.Duration;
 
-public class SignUpPage extends BasePage {
-
+public class SignUpPage extends BasePage
+{
     private static final String SITE_ORIGIN = "https://www.automationexercise.com";
     private final WebDriverWait wait;
     private final WebDriverWait shortWait;
     private static final int LINK_CHECK_ATTEMPTS = 3;
     private static final int LINK_CHECK_TIMEOUT_MILLIS = 5000;
 
+    public SignUpPage(WebDriver driver) {
+        super(driver);
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+        this.shortWait = new WebDriverWait(driver, Duration.ofSeconds(5));
+    }
     // links
     private final By signupLoginLinkCssAttr = By.cssSelector("[href='/login']");
     private final By continueButtonCssAttr = By.cssSelector("[data-qa='continue-button']");
@@ -62,12 +67,6 @@ public class SignUpPage extends BasePage {
     private final By emailAlreadyExistError = By.xpath("//form[@action='/signup']/p[normalize-space(.)='Email Address already exist!']");
     private final By enterAccountInfoHeader = By.xpath("//div[@class='login-form']/h2/b[text()='Enter Account Information']");
     private final By loggedInAsUsernameText = By.xpath("//a[contains(., 'Logged in as')]");
-
-    public SignUpPage(WebDriver driver) {
-        super(driver);
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(30));
-        this.shortWait = new WebDriverWait(driver, Duration.ofSeconds(5));
-    }
 
     public boolean isOnSignUpPage() {
         try {
@@ -129,49 +128,57 @@ public class SignUpPage extends BasePage {
         if (href.startsWith("/")) {
             href = "https://www.automationexercise.com" + href;
         }
-        HttpURLConnection connection = null;
-        int statusCode = -1;
-        IOException lastFailure = null;
+        int statusCode;
         try {
             URL url = new URI(href).toURL();
-            for (int attempt = 1; attempt <= LINK_CHECK_ATTEMPTS; attempt++) {
-                try {
-                    connection = (HttpURLConnection) url.openConnection();
-                    connection.setConnectTimeout(LINK_CHECK_TIMEOUT_MILLIS);
-                    connection.setReadTimeout(LINK_CHECK_TIMEOUT_MILLIS);
-                    connection.setRequestMethod("GET");
-                    statusCode = connection.getResponseCode();
-                } catch (IOException e) {
-                    lastFailure = e;
-                    if (attempt == LINK_CHECK_ATTEMPTS) {
-                        throw e;
-                    }
-                } finally {
-                    if (connection != null) {
-                        connection.disconnect();
-                        connection = null;
-                    }
-                }
-
-                if (statusCode != HttpURLConnection.HTTP_UNAVAILABLE) {
-                    break;
-                }
-                if (attempt < LINK_CHECK_ATTEMPTS) {
-                    Thread.sleep(500L * attempt);
-                }
+            statusCode = getHttpStatus(url);
+            if (statusCode == HttpURLConnection.HTTP_UNAVAILABLE) {
+                statusCode = waitForLinkRecovery(url, element);
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new RuntimeException("Interrupted while checking link for locator: " + element, e);
         } catch (Exception e) {
             throw new RuntimeException("Failed to verify link for locator: " + element, e);
-        }
-        if (statusCode == -1 && lastFailure != null) {
-            throw new RuntimeException("Failed to verify link for locator: " + element, lastFailure);
         }
         if (statusCode == HttpURLConnection.HTTP_NOT_FOUND || statusCode == HttpURLConnection.HTTP_GONE) {
             throw new IllegalStateException(
                     "Broken link for locator " + element + ": HTTP " + statusCode
+            );
+        }
+    }
+
+    private int getHttpStatus(URL url) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        try {
+            connection.setConnectTimeout(LINK_CHECK_TIMEOUT_MILLIS);
+            connection.setReadTimeout(LINK_CHECK_TIMEOUT_MILLIS);
+            connection.setRequestMethod("GET");
+            return connection.getResponseCode();
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private int waitForLinkRecovery(URL url, By element) throws IOException {
+        int[] statusCode = {HttpURLConnection.HTTP_UNAVAILABLE};
+        IOException[] lastFailure = {null};
+        try {
+            new WebDriverWait(driver, Duration.ofMillis(500L * LINK_CHECK_ATTEMPTS))
+                    .pollingEvery(Duration.ofMillis(500))
+                    .until(currentDriver -> {
+                        try {
+                            statusCode[0] = getHttpStatus(url);
+                            lastFailure[0] = null;
+                            return statusCode[0] != HttpURLConnection.HTTP_UNAVAILABLE;
+                        } catch (IOException e) {
+                            lastFailure[0] = e;
+                            return false;
+                        }
+                    });
+            return statusCode[0];
+        } catch (TimeoutException e) {
+            throw new IOException(
+                    "Link remained unavailable after retries for locator " + element
+                            + " (HTTP " + statusCode[0] + ")",
+                    lastFailure[0] == null ? e : lastFailure[0]
             );
         }
     }
