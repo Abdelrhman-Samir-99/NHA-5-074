@@ -20,7 +20,7 @@ public class ViewCartPage extends BasePage {
     private static final By EMPTY_CART_MESSAGE = By.id("empty_cart");
     private static final By EMPTY_CART_PRODUCTS_LINK = By.cssSelector("#empty_cart a[href='/products']");
     private static final By CHECKOUT_BUTTON = By.cssSelector("a.check_out");
-    private static final By CART_HEADERS = By.cssSelector("#cart_info_table thead th");
+    private static final By CART_HEADERS = By.cssSelector("#cart_info_table thead tr.cart_menu td");
 
     private final WebDriverWait wait;
 
@@ -95,6 +95,7 @@ public class ViewCartPage extends BasePage {
     }
 
     public List<String> getColumnHeaders() {
+        visible(CART_TABLE);
         List<String> headers = new ArrayList<>();
         for (WebElement header : driver.findElements(CART_HEADERS)) headers.add(header.getText().trim());
         return headers;
