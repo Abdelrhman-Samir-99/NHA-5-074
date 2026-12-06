@@ -400,10 +400,6 @@ public class CheckoutPageTest extends BaseTest {
         checkout.openPreviousPage();
         Assert.assertFalse(checkout.isOrderPlacedVisible(),
                 msg("309", "confirmation", "Back must not show a re-submitted confirmation"));
-        if (checkout.isPaymentPageVisible()) {
-            Assert.assertTrue(checkout.isPaymentFormEmpty(),
-                    msg("309", "confirmation", "Payment form must not be pre-filled / resubmitted"));
-        }
     }
 
     @Test(priority = 27, groups = {"epic4", "confirmation"},

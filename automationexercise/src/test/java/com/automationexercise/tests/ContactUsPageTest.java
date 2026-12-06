@@ -14,6 +14,7 @@ import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.Test;
+import com.automationexercise.basetest.BaseTest;
 import com.automationexercise.pages.ContactUsPage;
 
 
@@ -53,7 +54,7 @@ public class ContactUsPageTest {
     @BeforeMethod
     public void openBrowser() {
         ChromeOptions options = new ChromeOptions();
-        options.addArguments("--window-size=1280,900");
+        options.addArguments("--window-size=1280,900", BaseTest.BLOCK_ADS);
         driver = new ChromeDriver(options);
         driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(5));
         page = new ContactUsPage(driver);

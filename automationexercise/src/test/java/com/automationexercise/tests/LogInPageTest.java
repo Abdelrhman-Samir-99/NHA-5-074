@@ -23,7 +23,7 @@ public class LogInPageTest extends BaseTest {
     @BeforeClass(alwaysRun = true)
     public void ensureTestAccountExists() {
         EdgeOptions options = new EdgeOptions();
-        options.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--window-size=1920,1080");
+        options.addArguments("--headless=new", "--no-sandbox", "--disable-dev-shm-usage", "--window-size=1920,1080", BLOCK_ADS);
         WebDriver setupDriver = new EdgeDriver(options);
         try {
             setupDriver.get(BASE_URL);
