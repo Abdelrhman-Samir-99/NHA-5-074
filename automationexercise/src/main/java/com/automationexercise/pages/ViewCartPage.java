@@ -2,11 +2,13 @@ package com.automationexercise.pages;
 
 import com.automationexercise.base.BasePage;
 import org.openqa.selenium.By;
+import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
-
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,7 +22,28 @@ public class ViewCartPage extends BasePage {
     private static final By CHECKOUT_BUTTON = By.cssSelector("a.check_out");
     private static final By CART_HEADERS = By.cssSelector("#cart_info_table thead th");
 
-    public ViewCartPage(WebDriver driver) { super(driver); }
+    private final WebDriverWait wait;
+
+    public ViewCartPage(WebDriver driver) {
+        super(driver);
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+    }
+
+    private WebElement visible(By locator) {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+    }
+
+    private boolean isVisible(By locator) {
+        try {
+            return driver.findElements(locator).stream().anyMatch(WebElement::isDisplayed);
+        } catch (StaleElementReferenceException e) {
+            return false;
+        }
+    }
+
+    private void click(By locator) {
+        wait.until(ExpectedConditions.elementToBeClickable(locator)).click();
+    }
 
     public void openCartPage() {
         driver.navigate().to(CART_URL);

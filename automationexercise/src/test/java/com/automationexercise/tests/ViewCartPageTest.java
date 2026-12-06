@@ -26,7 +26,7 @@ public class ViewCartPageTest extends BaseTest {
     public void tc_ep3_01_addProductToCartFromProductsPageViaHover() {
         products.openProductsPage();
         products.addProductFromCard("Blue Top");
-        Assert.assertTrue(products.isAddedModalDisplayed(), "[TC_EP3_01] The Added confirmation modal should be displayed.");
+        Assert.assertTrue(products.isCartModalVisible(), "[TC_EP3_01] The Added confirmation modal should be displayed.");
         Assert.assertEquals(products.getAddedModalTitle(), "Added!", "[TC_EP3_01] Modal title should be Added!.");
     }
 
@@ -58,7 +58,7 @@ public class ViewCartPageTest extends BaseTest {
     @Test(priority = 5, groups = {"epic3", "cart", "negative"}, description = "TC_EP3_06")
     public void tc_ep3_06_viewProductDoesNotAddItToCart() {
         products.openProductsPage();
-        products.openProductDetails("Blue Top");
+        products.openProductDetailsByName("Blue Top");
         cart.openCartPage();
         Assert.assertFalse(cart.containsProduct("Blue Top"), "[TC_EP3_06] Opening product details alone must not add it to the cart.");
     }
@@ -85,16 +85,16 @@ public class ViewCartPageTest extends BaseTest {
     @Test(priority = 8, groups = {"epic3", "cart", "positive"}, description = "TC_EP3_19")
     public void tc_ep3_19_productDetailsQuantityDefaultsToOne() {
         products.openProductsPage();
-        products.openProductDetails("Blue Top");
-        Assert.assertEquals(products.getDefaultQuantity(), "1", "[TC_EP3_19] Quantity field should default to 1.");
+        products.openProductDetailsByName("Blue Top");
+        Assert.assertEquals(products.getDefaultProductQuantity(), "1", "[TC_EP3_19] Quantity field should default to 1.");
     }
 
     @Test(priority = 9, groups = {"epic3", "cart", "positive"}, description = "TC_EP3_20/21")
     public void tc_ep3_20_21_addFourUnitsFromProductDetails() {
         products.openProductsPage();
-        products.openProductDetails("Blue Top");
-        products.setQuantity("4");
-        products.addCurrentDetailProductToCart();
+        products.openProductDetailsByName("Blue Top");
+        products.setProductQuantity("4");
+        products.clickAddToCartOnDetailsPage();
         products.clickViewCartInModal();
         Assert.assertEquals(cart.getProductQuantity("Blue Top"), "4", "[TC_EP3_20/21] Cart should show quantity 4.");
     }
@@ -116,9 +116,9 @@ public class ViewCartPageTest extends BaseTest {
     @Test(priority = 11, groups = {"epic3", "cart", "positive"}, description = "TC_EP3_44")
     public void tc_ep3_44_lineTotalEqualsUnitPriceTimesQuantity() {
         products.openProductsPage();
-        products.openProductDetails("Blue Top");
-        products.setQuantity("3");
-        products.addCurrentDetailProductToCart();
+        products.openProductDetailsByName("Blue Top");
+        products.setProductQuantity("3");
+        products.clickAddToCartOnDetailsPage();
         products.clickViewCartInModal();
         Assert.assertEquals(cart.getProductQuantity("Blue Top"), "3", "[TC_EP3_44] Quantity should be 3.");
         Assert.assertEquals(cart.getProductLineTotal("Blue Top"), "Rs. 1500", "[TC_EP3_44] Blue Top line total should be Rs. 1500 when unit price is Rs. 500 and quantity is 3.");
