@@ -70,6 +70,12 @@ public class CheckoutPageTest extends BaseTest {
         checkout.clickPay();
     }
 
+    private void payWithCard(String module, String name, String number, String cvc, String month, String year) {
+        openPaymentAsLoggedInUser(module);
+        checkout.enterCardDetails(name, number, cvc, month, year);
+        checkout.clickPay();
+    }
+
     @AfterMethod(alwaysRun = true)
     public void deleteCreatedUser() {
         if (userEmail == null) {
@@ -265,5 +271,162 @@ public class CheckoutPageTest extends BaseTest {
                 msg("072", "payment", "Order must not be placed with empty card fields"));
         Assert.assertTrue(checkout.isPaymentPageVisible(),
                 msg("072", "payment", "User should stay on the Payment page"));
+    }
+
+    // ===================== Payment (US 37 / US 38 / US 39) =====================
+
+    @Test(priority = 17, groups = {"epic4", "payment"},
+            description = "TC_EP4_016 Declined credit card is rejected with an error")
+    public void tc016_declinedCardIsRejected() {
+        payWithCard("payment", CARD_NAME, "4000000000000005", CARD_CVC, CARD_MONTH, CARD_YEAR);
+        Assert.assertFalse(checkout.isOrderPlacedVisible(),
+                msg("016", "payment", "Declined card (4000...0005) must not confirm the order"));
+    }
+
+    @Test(priority = 18, groups = {"epic4", "payment"},
+            description = "TC_EP4_017 Expired date and 2-digit CVC are rejected")
+    public void tc017_expiredCardAndShortCvcAreRejected() {
+        payWithCard("payment", CARD_NAME, CARD_NUMBER, "12", "01", "2022");
+        Assert.assertFalse(checkout.isOrderPlacedVisible(),
+                msg("017", "payment", "Expired card (01/2022) and 2-digit CVC must be blocked"));
+    }
+
+    @Test(priority = 19, groups = {"epic4", "payment"},
+            description = "TC_EP4_054 Payment page uses HTTPS and the paid total matches the order review")
+    public void tc054_paymentPageIsHttpsAndTotalMatchesReview() {
+        openCheckoutAsLoggedInUser("payment");
+        int reviewTotal = checkout.getCheckoutTotalAmount();
+        checkout.clickPlaceOrder();
+        SoftAssert soft = new SoftAssert();
+        soft.assertTrue(checkout.isPaymentPageVisible(), msg("054", "payment", "Should be on the Payment page"));
+        soft.assertTrue(checkout.isHttps(), msg("054", "payment", "Payment page must use HTTPS"));
+        checkout.enterCardDetails(CARD_NAME, CARD_NUMBER, CARD_CVC, CARD_MONTH, CARD_YEAR);
+        checkout.clickPay();
+        boolean placed = checkout.isOrderPlacedVisible();
+        soft.assertTrue(placed, msg("054", "payment", "Order should be placed"));
+        if (placed) {
+            soft.assertEquals(checkout.getAmountFromPaymentDoneUrl(), reviewTotal,
+                    msg("054", "payment", "Paid amount must equal the Order Review total"));
+        }
+        soft.assertAll();
+    }
+
+    @Test(priority = 20, groups = {"epic4", "payment"},
+            description = "TC_EP4_055 Back from Payment page preserves items and order comment")
+    public void tc055_backFromPaymentPreservesOrderDetails() {
+        openCheckoutAsLoggedInUser("payment");
+        String comment = "Please deliver after 5 PM";
+        checkout.enterComment(comment);
+        int itemsBefore = checkout.getCheckoutItemsCount();
+        checkout.clickPlaceOrder();
+        Assert.assertTrue(checkout.isPaymentPageVisible(), msg("055", "payment", "Should reach the Payment page"));
+        checkout.openPreviousPage();
+        SoftAssert soft = new SoftAssert();
+        soft.assertTrue(checkout.isCheckoutPageVisible(), msg("055", "payment", "Should be back on the checkout page"));
+        soft.assertEquals(checkout.getCheckoutItemsCount(), itemsBefore, msg("055", "payment", "Items should be preserved"));
+        soft.assertEquals(checkout.getCommentValue(), comment, msg("055", "payment", "Order comment should be preserved"));
+        soft.assertAll();
+    }
+
+    @DataProvider(name = "validCards")
+    public Object[][] validCards() {
+        return new Object[][]{
+                {"Mastercard", "5555555555554444", "123"},
+                {"American Express", "371449635398431", "1234"}
+        };
+    }
+
+    @Test(priority = 21, groups = {"epic4", "payment"}, dataProvider = "validCards",
+            description = "TC_EP4_056 Successful payment with Mastercard and American Express (4-digit CVC)")
+    public void tc056_successfulPaymentWithMastercardAndAmex(String brand, String number, String cvc) {
+        payWithCard("payment", CARD_NAME, number, cvc, CARD_MONTH, CARD_YEAR);
+        Assert.assertTrue(checkout.isOrderPlacedVisible(),
+                msg("056", "payment", brand + " payment should complete successfully"));
+    }
+
+    @Test(priority = 22, groups = {"epic4", "payment"},
+            description = "TC_EP4_057 Card number failing the Luhn check is rejected")
+    public void tc057_invalidLuhnCardIsRejected() {
+        payWithCard("payment", CARD_NAME, "4111111111111112", CARD_CVC, CARD_MONTH, CARD_YEAR);
+        Assert.assertFalse(checkout.isOrderPlacedVisible(),
+                msg("057", "payment", "Card failing the Luhn checksum must be rejected"));
+    }
+
+    @Test(priority = 23, groups = {"epic4", "payment"},
+            description = "TC_EP4_059 Card number auto-formatting and card brand icon detection")
+    public void tc059_cardNumberAutoFormatAndBrandIcon() {
+        openPaymentAsLoggedInUser("payment");
+        String[][] cards = {{"Visa", "4111111111111111"}, {"Mastercard", "5555555555554444"}, {"Amex", "371449635398431"}};
+        SoftAssert soft = new SoftAssert();
+        for (String[] card : cards) {
+            checkout.enterCardNumber(card[1]);
+            soft.assertTrue(checkout.getCardNumberValue().contains(" "),
+                    msg("059", "payment", card[0] + " number should be auto-formatted with spaces"));
+            soft.assertTrue(checkout.isCardBrandIconVisible(),
+                    msg("059", "payment", card[0] + " brand icon should be displayed"));
+        }
+        soft.assertAll();
+    }
+
+    @Test(priority = 24, groups = {"epic4", "payment"},
+            description = "TC_EP4_073 Alphabetic characters are rejected in card fields")
+    public void tc073_alphabeticCardFieldsAreRejected() {
+        payWithCard("payment", CARD_NAME, "abcd", "xyz", "aa", "bbbb");
+        Assert.assertFalse(checkout.isOrderPlacedVisible(),
+                msg("073", "payment", "Non-numeric card number / CVC / expiry must be rejected"));
+    }
+
+    @Test(priority = 25, groups = {"epic4", "confirmation"},
+            description = "TC_EP4_062 Confirmation page shows masked card, address and order details")
+    public void tc062_confirmationShowsMaskedCardAndAddress() {
+        placeOrderSuccessfully("confirmation");
+        Assert.assertTrue(checkout.isOrderPlacedVisible(), msg("062", "confirmation", "Order should be placed"));
+        String page = checkout.getPageText();
+        SoftAssert soft = new SoftAssert();
+        soft.assertTrue(page.contains("1111"), msg("062", "confirmation", "Masked card last 4 digits should be shown"));
+        soft.assertTrue(page.contains("1 Test Street"), msg("062", "confirmation", "Shipping address should be shown"));
+        soft.assertTrue(page.toLowerCase().contains("order id"), msg("062", "confirmation", "Order ID should be shown"));
+        soft.assertAll();
+    }
+
+    @Test(priority = 26, groups = {"epic4", "confirmation"},
+            description = "TC_EP4_064 Refresh / Back on the confirmation page does not resubmit payment")
+    public void tc064_refreshAndBackDoNotResubmitPayment() {
+        placeOrderSuccessfully("confirmation");
+        Assert.assertTrue(checkout.isOrderPlacedVisible(), msg("064", "confirmation", "Order should be placed"));
+        checkout.reloadPage();
+        Assert.assertTrue(checkout.isOrderPlacedVisible(),
+                msg("064", "confirmation", "Confirmation should reload cleanly after refresh"));
+        checkout.openPreviousPage();
+        Assert.assertFalse(checkout.isOrderPlacedVisible(),
+                msg("064", "confirmation", "Back must not show a re-submitted confirmation"));
+        if (checkout.isPaymentPageVisible()) {
+            Assert.assertTrue(checkout.isPaymentFormEmpty(),
+                    msg("064", "confirmation", "Payment form must not be pre-filled / resubmitted"));
+        }
+    }
+
+    @Test(priority = 27, groups = {"epic4", "confirmation"},
+            description = "TC_EP4_074 Direct URL tampering on /payment_done/{amount} is blocked")
+    public void tc074_directPaymentDoneUrlTamperingIsBlocked() {
+        registerUserFromHome("confirmation");
+        checkout.openPaymentDonePage(99999);
+        Assert.assertFalse(checkout.isOrderPlacedVisible(),
+                msg("074", "confirmation", "Confirmation must not be shown for an order that was never placed"));
+    }
+
+    @Test(priority = 28, groups = {"epic4", "confirmation"},
+            description = "TC_EP4_065 Another user cannot open a previous user's confirmation URL")
+    public void tc065_otherUserCannotViewConfirmationUrl() {
+        placeOrderSuccessfully("confirmation");
+        Assert.assertTrue(checkout.isOrderPlacedVisible(), msg("065", "confirmation", "User A order should be placed"));
+        String userAConfirmationUrl = driver.getCurrentUrl();
+        checkout.clickDeleteAccount();
+        Assert.assertTrue(checkout.isAccountDeletedVisible(), msg("065", "confirmation", "User A should be deleted"));
+        checkout.clickContinue();
+        registerUserFromHome("confirmation");
+        checkout.openPageByUrl(userAConfirmationUrl);
+        Assert.assertFalse(checkout.isOrderPlacedVisible(),
+                msg("065", "confirmation", "User B must not access User A's confirmation page"));
     }
 }

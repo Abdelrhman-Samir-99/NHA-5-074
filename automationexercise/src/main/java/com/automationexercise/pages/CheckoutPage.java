@@ -70,6 +70,13 @@ public class CheckoutPage extends BasePage {
     private final By confirmationMessageCss = By.cssSelector("#form p");
     private final By downloadInvoiceCss = By.cssSelector("a[href^='/download_invoice']");
 
+    // ---- Payment-related locators ----
+    private final By cardBrandIconCss = By.cssSelector(
+            "i[class*='fa-cc-'], img[alt*='visa'], img[alt*='master'], img[alt*='amex']");
+    private final By checkoutItemRowsCss = By.cssSelector("#cart_info_table tbody tr[id^='product-']");
+    private final By checkoutTotalXpath = By.xpath("(//p[@class='cart_total_price'])[last()]");
+    private final By bodyCss = By.tagName("body");
+
     public CheckoutPage(WebDriver driver) {
         super(driver);
         this.wait = new WebDriverWait(driver, Duration.ofSeconds(30));
@@ -318,5 +325,67 @@ public class CheckoutPage extends BasePage {
 
     public boolean isDownloadInvoiceVisible() {
         return isVisible(downloadInvoiceCss);
+    }
+
+    // ================= Payment helpers =================
+
+    public boolean isHttps() {
+        return driver.getCurrentUrl().startsWith("https://");
+    }
+
+    public void openPreviousPage() {
+        driver.navigate().back();
+    }
+
+    public void reloadPage() {
+        driver.navigate().refresh();
+    }
+
+    public void openPaymentDonePage(int amount) {
+        driver.get(SITE_ORIGIN + "/payment_done/" + amount);
+    }
+
+    public void openPageByUrl(String url) {
+        driver.get(url);
+    }
+
+    public String getPageText() {
+        return waitForVisible(bodyCss).getText();
+    }
+
+    public int getCheckoutItemsCount() {
+        return driver.findElements(checkoutItemRowsCss).size();
+    }
+
+    public String getCommentValue() {
+        return waitForVisible(orderCommentCss).getDomProperty("value");
+    }
+
+    public int getCheckoutTotalAmount() {
+        String text = waitForVisible(checkoutTotalXpath).getText();
+        return Integer.parseInt(text.replaceAll("\\D", ""));
+    }
+
+    public int getAmountFromPaymentDoneUrl() {
+        String url = driver.getCurrentUrl();
+        return Integer.parseInt(url.substring(url.lastIndexOf("/") + 1));
+    }
+
+    public void enterCardNumber(String cardNumber) {
+        enterText(cardNumberCssAttr, cardNumber);
+    }
+
+    public String getCardNumberValue() {
+        return waitForVisible(cardNumberCssAttr).getDomProperty("value");
+    }
+
+    public boolean isCardBrandIconVisible() {
+        return driver.findElements(cardBrandIconCss).size() > 0;
+    }
+
+    public boolean isPaymentFormEmpty() {
+        return getCardNumberValue().isEmpty()
+                && waitForVisible(cvcCssAttr).getDomProperty("value").isEmpty()
+                && waitForVisible(nameOnCardCssAttr).getDomProperty("value").isEmpty();
     }
 }
